@@ -79,19 +79,6 @@ export interface Clip {
   createdAt: string;
 }
 
-/**
- * 検証ログ。「仮説→結果→次アクション」を1件ずつ記録する。tasks/clips とは無関係の独立機能。
- */
-export interface Verification {
-  id: string;
-  ownerId: string;
-  hypothesis: string;
-  result: string | null;
-  nextAction: string | null;
-  category: string | null;
-  createdAt: string;
-}
-
 export interface TimeEntry {
   id: string;
   taskId: string;

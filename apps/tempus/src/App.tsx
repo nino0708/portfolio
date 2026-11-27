@@ -16,7 +16,6 @@ import {
   startTask, finishTask, groupByTaskId, listRecentlyDone, reopenTask,
 } from './lib/tasks';
 import { listClips, setClipPosted } from './lib/clips';
-import { listVerifications, createVerification, updateVerification } from './lib/verifications';
 import { listChecklistItems, setChecklistDone } from './lib/checklist';
 import { priorityScore } from './lib/plan';
 import * as offline from './lib/offline';
@@ -24,7 +23,7 @@ import { fetchPlanReview, loadCachedReview, CLAUDE_REVIEW_ENABLED, type ReviewNo
 import { buildInsights } from '../supabase/functions/_shared/insight';
 import {
   materializeForDay, listRecurrences, createRecurrence,
-  setRecurrenceActive, deleteRecurrence,
+  setRecurrenceActive, setRecurrenceChecklist, deleteRecurrence,
 } from './lib/recurrenceStore';
 import { CaptureBar } from './components/CaptureBar';
 import { Timeline } from './components/Timeline';
@@ -34,10 +33,9 @@ import { Recurrences } from './components/Recurrences';
 import { RecentlyDone } from './components/RecentlyDone';
 import { Review } from './components/Review';
 import { LooseClips } from './components/LooseClips';
-import { Verifications } from './components/Verifications';
 import { Brand } from './components/Logo';
 import type {
-  CalendarEvent, ChecklistItem, Clip, Profile, Task, Verification,
+  CalendarEvent, ChecklistItem, Clip, Profile, Task,
 } from './types/domain';
 import type { Recurrence } from './lib/recurrence';
 
@@ -62,7 +60,6 @@ export default function App() {
   const [recentDone, setRecentDone] = useState<Task[]>([]);
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
-  const [verifications, setVerifications] = useState<Verification[]>([]);
   // 毎朝7時のcronが plan_reviews に保存した見立て。Claude を有効にしていなければ
   // 中身は計算で出したもの（model='deterministic'）で、表示もそう名乗らせる。
   const [review, setReview] = useState<ReviewNote[]>([]);
@@ -88,10 +85,9 @@ export default function App() {
 
   const reload = useCallback(async () => {
     if (!session) return;
-    const [open, dayT, recs, cl, ver, done] = await Promise.all([
+    const [open, dayT, recs, cl, done] = await Promise.all([
       listOpenTasks(), listDayTasks(day, tz), listRecurrences().catch(() => [] as Recurrence[]),
       listClips().catch(() => [] as Clip[]),
-      listVerifications().catch(() => [] as Verification[]),
       listRecentlyDone().catch(() => [] as Task[]),
     ]);
     setRecentDone(done);
@@ -99,7 +95,6 @@ export default function App() {
     setDayTasks(dayT);
     setRecurrences(recs);
     setClips(cl);
-    setVerifications(ver);
     // 手順は表示中のタスクの分だけ。行を開くたびに引くとタスクの数だけ往復する
     const ids = [...new Set([...open, ...dayT].map((t) => t.id))];
     setChecklist(await listChecklistItems(ids).catch(() => [] as ChecklistItem[]));
@@ -369,11 +364,6 @@ export default function App() {
     await reload();
   };
 
-  const verificationsToday = useMemo(
-    () => verifications.filter((v) => todayInTz(tz, new Date(v.createdAt)) === day).length,
-    [verifications, tz, day],
-  );
-
   const doneToday = dayTasks.filter((t) => t.status === 'done').length;
   const plannedMin = dayTasks
     .filter((t) => t.scheduledStart && t.scheduledEnd && t.status !== 'done')
@@ -407,24 +397,6 @@ export default function App() {
       setChecklist((prev) => prev.map((c) => (c.id === item.id ? { ...c, done: !item.done } : c)));
     } catch (e) {
       setNotice(`手順の保存に失敗した: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
-
-  const addVerification = async (v: { hypothesis: string; category: string | null }) => {
-    try {
-      const created = await createVerification(v);
-      setVerifications((prev) => [created, ...prev]);
-    } catch (e) {
-      setNotice(`検証の保存に失敗した: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
-
-  const editVerification = async (v: Verification, patch: { result?: string | null; nextAction?: string | null }) => {
-    try {
-      await updateVerification(v.id, patch);
-      setVerifications((prev) => prev.map((x) => (x.id === v.id ? { ...x, ...patch } : x)));
-    } catch (e) {
-      setNotice(`検証の更新に失敗した: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -618,21 +590,21 @@ export default function App() {
             } finally { setBusy(false); }
           }}
           onToggle={async (id, active) => { await setRecurrenceActive(id, active); await reload(); }}
+          onSaveChecklist={async (id, list) => {
+            try {
+              await setRecurrenceChecklist(id, list);
+              await reload();
+              return true;
+            } catch (e) {
+              setNotice(`手順の保存に失敗した: ${e instanceof Error ? e.message : String(e)}`);
+              return false;
+            }
+          }}
           onDelete={async (id) => {
             if (!window.confirm('この定常作業を削除する？（作成済みのタスクは残る）')) return;
             await deleteRecurrence(id);
             await reload();
           }}
-        />
-      </div>
-
-      <div className="card">
-        <h2>検証</h2>
-        <Verifications
-          items={verifications}
-          todayCount={verificationsToday}
-          onCreate={(v) => void addVerification(v)}
-          onUpdate={(v, patch) => void editVerification(v, patch)}
         />
       </div>
 

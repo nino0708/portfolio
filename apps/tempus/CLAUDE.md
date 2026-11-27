@@ -18,3 +18,4 @@
 - 使い終わった設計メモは `docs/archive/`
 - デザイン（2026-11-27〜）: アイコン（白地のドット方眼＋青いチェックボックス）に合わせた白×青。色は `src/styles.css` 冒頭のトークンだけで決める（青 `#3d6df2`）。アイコン原画から `public/icon-*.png`・`apple-touch-icon.png`・`icon-maskable-512.png` を書き出し済み。ロゴは `src/components/Logo.tsx`
 - 入力欄の Enter 送信は必ず `isSubmitEnter`（`src/lib/keys.ts`）を通す。日本語の変換確定の Enter で途中の文が起票されるのを防ぐため。「定常作業」（旧: 毎日やる作業・定期作業）は行を開くと登録した手順が見える
+- 「検証」機能は 2026-11-28 に画面とコードから削除した。DB の `verifications` テーブル（`0019_verifications.sql`）は消していない（データを残すため）。定常作業の手順は行を開いて編集でき、次に起票される分から反映される

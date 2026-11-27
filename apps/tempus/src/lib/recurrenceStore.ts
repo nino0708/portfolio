@@ -41,6 +41,11 @@ export async function setRecurrenceActive(id: string, active: boolean): Promise<
   if (error) throw error;
 }
 
+export async function setRecurrenceChecklist(id: string, checklist: string[]): Promise<void> {
+  const { error } = await supabase.from('recurrences').update({ checklist }).eq('id', id);
+  if (error) throw error;
+}
+
 export async function deleteRecurrence(id: string): Promise<void> {
   const { error } = await supabase.from('recurrences').delete().eq('id', id);
   if (error) throw error;

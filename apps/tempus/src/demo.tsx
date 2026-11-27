@@ -154,6 +154,7 @@ createRoot(document.getElementById('root')!).render(
         ]}
         busy={false}
         onCreate={() => {}} onToggle={() => {}} onDelete={() => {}}
+        onSaveChecklist={async () => true}
       />
     </div>
 

@@ -6,22 +6,46 @@ const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 
 type Preset = 'daily' | 'weekdays' | 'weekly' | 'monthly';
 
+/** 1行1手順のテキストを手順の配列にする。空行は捨てる */
+const splitSteps = (text: string) => text.split('\n').map((s) => s.trim()).filter(Boolean);
+
 /**
  * 定常作業（毎日・毎週・毎月くり返す作業）の登録。X投稿のような作業を毎回手で書くのは
  * 起票コストそのものなので、ルールだけ登録して自動で起こす。
  */
 export function Recurrences({
-  items, onCreate, onToggle, onDelete, busy,
+  items, onCreate, onToggle, onDelete, onSaveChecklist, busy,
 }: {
   items: Recurrence[];
   onCreate: (v: { title: string; rule: string; estimateMin: number; checklist: string[] }) => void;
   onToggle: (id: string, active: boolean) => void;
   onDelete: (id: string) => void;
+  /** 手順を書き換える。保存できたら true */
+  onSaveChecklist: (id: string, checklist: string[]) => Promise<boolean>;
   busy: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // 手順を開いている定常作業。登録した手順は一覧では件数しか出ないので、開いて中身を見る
   const [expanded, setExpanded] = useState<string | null>(null);
+  // 手順を編集中の定常作業と、その下書き（1行1手順）
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const toggleExpand = (id: string) => {
+    setExpanded(expanded === id ? null : id);
+    setEditing(null);
+  };
+  const startEdit = (r: Recurrence) => {
+    setEditing(r.id);
+    setDraft(r.checklist.join('\n'));
+  };
+  const saveEdit = async (id: string) => {
+    setSaving(true);
+    const ok = await onSaveChecklist(id, splitSteps(draft));
+    setSaving(false);
+    if (ok) setEditing(null);
+  };
   const [title, setTitle] = useState('');
   const [preset, setPreset] = useState<Preset>('daily');
   const [dows, setDows] = useState<number[]>([1]);
@@ -43,7 +67,7 @@ export function Recurrences({
       title: title.trim(),
       rule,
       estimateMin: estimate,
-      checklist: checklist.split('\n').map((s) => s.trim()).filter(Boolean),
+      checklist: splitSteps(checklist),
     });
     setTitle('');
     setChecklist('');
@@ -72,7 +96,7 @@ export function Recurrences({
               <button
                 className="task-open"
                 aria-expanded={isOpen}
-                onClick={() => setExpanded(isOpen ? null : r.id)}
+                onClick={() => toggleExpand(r.id)}
               >
                 <span className={`task-title ${r.active ? '' : 'done'}`}>{r.title}</span>
                 <div className="slot-meta">
@@ -86,7 +110,7 @@ export function Recurrences({
                 aria-expanded={isOpen}
                 aria-label={`${r.title} の手順`}
                 title="手順を見る"
-                onClick={() => setExpanded(isOpen ? null : r.id)}
+                onClick={() => toggleExpand(r.id)}
               >
                 {isOpen ? '▲' : '▼'}
               </button>
@@ -95,12 +119,40 @@ export function Recurrences({
               <div className="task-detail">
                 <div className="detail-block">
                   <div className="detail-label">手順</div>
-                  {hasSteps ? (
-                    <ol className="rec-steps">
-                      {r.checklist.map((step, i) => <li key={i}>{step}</li>)}
-                    </ol>
+                  {editing === r.id ? (
+                    <>
+                      <textarea
+                        className="rec-checklist"
+                        style={{ marginTop: 0 }}
+                        value={draft}
+                        rows={Math.max(4, draft.split('\n').length + 1)}
+                        placeholder="1行に1つずつ書く"
+                        onChange={(e) => setDraft(e.target.value)}
+                        autoFocus
+                      />
+                      <div className="detail-meta" style={{ marginTop: 6 }}>
+                        次に起票される分から反映される（もう起票されたタスクの手順は変わらない）
+                      </div>
+                      <div className="row" style={{ marginTop: 10 }}>
+                        <button className="btn filled" disabled={saving} onClick={() => void saveEdit(r.id)}>
+                          {saving ? '保存中' : '保存'}
+                        </button>
+                        <button className="btn" disabled={saving} onClick={() => setEditing(null)}>やめる</button>
+                      </div>
+                    </>
                   ) : (
-                    <div className="detail-empty">手順は登録されていない</div>
+                    <>
+                      {hasSteps ? (
+                        <ol className="rec-steps">
+                          {r.checklist.map((step, i) => <li key={i}>{step}</li>)}
+                        </ol>
+                      ) : (
+                        <div className="detail-empty">手順は登録されていない</div>
+                      )}
+                      <button className="btn tonal" style={{ marginTop: 10 }} onClick={() => startEdit(r)}>
+                        {hasSteps ? '手順を編集' : '手順を追加'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
