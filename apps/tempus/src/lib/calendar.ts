@@ -85,3 +85,9 @@ export function localDay(iso: string, timeZone: string): string {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date(iso));
 }
+
+/** '2026-11-28' → '11月28日（土）' */
+export function dayLabel(day: string): string {
+  const [, m, d] = day.split('-').map(Number);
+  return `${m}月${d}日（${'日月火水木金土'[dayOfWeek(day)]}）`;
+}

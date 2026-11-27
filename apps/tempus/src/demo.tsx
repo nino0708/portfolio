@@ -101,7 +101,7 @@ createRoot(document.getElementById('root')!).render(
       カレンダーの接続が切れている（再読み込みでGoogleのトークンが消えるため）。
       <button className="btn" style={{ marginLeft: 8 }}>つなぎ直す</button>
     </div>
-    <Section id="timeline" title="今日の時間割">
+    <Section id="timeline" title="時間割（8月25日（火））">
       <Timeline
         events={events} tasks={dayTasks} tz={TZ}
         gridRef={demoGridRef} resizing={null}
@@ -119,7 +119,7 @@ createRoot(document.getElementById('root')!).render(
         clipsByTask={groupByTaskId(clips)}
         onToggleChecklist={() => {}} onMarkPosted={() => {}}
         onFinishNow={() => {}} onEstimate={() => {}} onDragHandleDown={() => {}}
-        onChangeWindow={() => {}} />
+        onChangeWindow={() => {}} onChangeSchedule={() => {}} onShowDay={() => {}} />
     </Section>
 
     <LooseClips clips={clips.filter((c) => c.taskId === null)} onMarkPosted={() => {}} />

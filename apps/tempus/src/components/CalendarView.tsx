@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   weekOf, monthOf, addDays, addMonths, monthLabel, weekLabel, onDay, localDay,
 } from '../lib/calendar';
-import { fmtTime } from '../lib/dates';
+import { fmtTime, zonedTimeToUtc } from '../lib/dates';
 import type { CalendarEvent, Task } from '../types/domain';
 
 type Mode = 'week' | 'month';
@@ -12,12 +12,16 @@ type Mode = 'week' | 'month';
  * Googleカレンダーと見た目が重複する部分はあるが、こちらは締切と予定ブロックが同じ面に出る。
  */
 export function CalendarView({
-  events, tasks, today, tz,
+  events, tasks, today, tz, selectedDay, onPickDay,
 }: {
   events: CalendarEvent[];
   tasks: Task[];
   today: string;
   tz: string;
+  /** 時間割で開いている日。枠で示す */
+  selectedDay?: string;
+  /** 日付のマスを押した時。その日の時間割を開く */
+  onPickDay?: (day: string) => void;
 }) {
   const [mode, setMode] = useState<Mode>('week');
   const [anchor, setAnchor] = useState(today);
@@ -48,13 +52,14 @@ export function CalendarView({
     () => tasks
       .filter((t) => t.windowStart && t.status !== 'done')
       .map((t) => ({
-        start: `${t.windowStart}T00:00:00`,
-        end: `${t.dueAt ? t.dueAt.slice(0, 10) : t.windowStart}T23:59:59`,
+        // 端末の時計ではなく設定のタイムゾーンで日の境目を決める（タスク詳細の日付と1日ずれないように）
+        start: zonedTimeToUtc(t.windowStart!, '00:00', tz).toISOString(),
+        end: t.dueAt ?? zonedTimeToUtc(t.windowStart!, '23:59', tz).toISOString(),
         title: t.title,
         kind: 'window' as const,
         allDay: true,
       })),
-    [tasks],
+    [tasks, tz],
   );
 
   const step = (dir: number) =>
@@ -91,7 +96,9 @@ export function CalendarView({
           return (
             <div
               key={c.day}
-              className={`cal-cell ${c.inMonth ? '' : 'out'} ${c.isToday ? 'today' : ''}`}
+              className={`cal-cell ${c.inMonth ? '' : 'out'} ${c.isToday ? 'today' : ''} ${c.day === selectedDay ? 'selected' : ''} ${onPickDay ? 'pickable' : ''}`}
+              onClick={onPickDay ? () => onPickDay(c.day) : undefined}
+              title={onPickDay ? 'この日の時間割を開く' : undefined}
             >
               <div className={`cal-date ${c.dow === 0 ? 'sun' : ''} ${c.dow === 6 ? 'sat' : ''}`}>
                 {Number(c.day.split('-')[2])}

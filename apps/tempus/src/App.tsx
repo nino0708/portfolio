@@ -11,6 +11,7 @@ import {
   GRID_START_MIN, GRID_END_MIN, MIN_BLOCK_MIN, yToSnappedMinutes, minutesToHHMM,
 } from './lib/timelineGrid';
 import { syncGoogleDay, loadCachedEvents, eventsOnDay } from './lib/google';
+import { addDays, dayLabel } from './lib/calendar';
 import {
   listOpenTasks, listDayTasks, createTask, updateTask,
   startTask, finishTask, groupByTaskId, listRecentlyDone, reopenTask,
@@ -48,6 +49,10 @@ export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [openTasks, setOpenTasks] = useState<Task[]>([]);
   const [dayTasks, setDayTasks] = useState<Task[]>([]);
+  // 時間割で開いている日（null = 今日）と、その日に置いたタスク
+  const [viewDay, setViewDay] = useState<string | null>(null);
+  const [viewTasks, setViewTasks] = useState<Task[]>([]);
+  const [timelineSignal, setTimelineSignal] = useState(0);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [calState, setCalState] = useState<'synced' | 'no_token' | 'failed' | 'loading'>('loading');
   const [calMessage, setCalMessage] = useState<string | null>(null);
@@ -76,23 +81,27 @@ export default function App() {
 
   const tz = profile?.timezone ?? 'Asia/Tokyo';
   const day = useMemo(() => todayInTz(tz), [tz]);
+  const shownDay = viewDay ?? day;
 
   const reload = useCallback(async () => {
     if (!session) return;
-    const [open, dayT, recs, cl, done] = await Promise.all([
-      listOpenTasks(), listDayTasks(day, tz), listRecurrences().catch(() => [] as Recurrence[]),
+    const [open, dayT, viewT, recs, cl, done] = await Promise.all([
+      listOpenTasks(), listDayTasks(day, tz),
+      shownDay === day ? null : listDayTasks(shownDay, tz),
+      listRecurrences().catch(() => [] as Recurrence[]),
       listClips().catch(() => [] as Clip[]),
       listRecentlyDone().catch(() => [] as Task[]),
     ]);
     setRecentDone(done);
     setOpenTasks(open);
     setDayTasks(dayT);
+    setViewTasks(viewT ?? dayT);
     setRecurrences(recs);
     setClips(cl);
     // 手順は表示中のタスクの分だけ。行を開くたびに引くとタスクの数だけ往復する
-    const ids = [...new Set([...open, ...dayT].map((t) => t.id))];
+    const ids = [...new Set([...open, ...dayT, ...(viewT ?? [])].map((t) => t.id))];
     setChecklist(await listChecklistItems(ids).catch(() => [] as ChecklistItem[]));
-  }, [session, day, tz]);
+  }, [session, day, shownDay, tz]);
 
   // プロフィール（作業時間帯・タイムゾーン）。行が無ければ既定値で動かす
   useEffect(() => {
@@ -128,14 +137,14 @@ export default function App() {
   const scheduleTask = useCallback(async (task: Task, startMin: number) => {
     try {
       const endMin = Math.min(GRID_END_MIN, startMin + task.estimateMin);
-      const startIso = zonedTimeToUtc(day, minutesToHHMM(startMin), tz).toISOString();
-      const endIso = zonedTimeToUtc(day, minutesToHHMM(endMin), tz).toISOString();
+      const startIso = zonedTimeToUtc(shownDay, minutesToHHMM(startMin), tz).toISOString();
+      const endIso = zonedTimeToUtc(shownDay, minutesToHHMM(endMin), tz).toISOString();
       await updateTask(task.id, { scheduled_start: startIso, scheduled_end: endIso });
       await reload();
     } catch (e) {
       setNotice(`時間割への配置に失敗した: ${e instanceof Error ? e.message : String(e)}`);
     }
-  }, [day, tz, reload]);
+  }, [shownDay, tz, reload]);
 
   // 期間（着手可能日〜期限）の変更。値はTaskDetailの<input type="date">からそのまま渡ってくる。
   const changeWindow = useCallback(async (task: Task, windowStart: string | null, dueDate: string | null) => {
@@ -149,6 +158,25 @@ export default function App() {
       setNotice(`期間の更新に失敗した: ${e instanceof Error ? e.message : String(e)}`);
     }
   }, [reload, tz]);
+
+  // タスク詳細で日付・時刻を直した時。時間割とカレンダーは同じ値を読むので、保存して読み直せば両方動く
+  const changeSchedule = useCallback(async (task: Task, startIso: string | null, endIso: string | null) => {
+    try {
+      await updateTask(task.id, { scheduled_start: startIso, scheduled_end: endIso });
+      await reload();
+    } catch (e) {
+      setNotice(`時間割の日時を保存できなかった: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [reload]);
+
+  // その日の時間割を開いて、そこまでスクロールする
+  const showDay = useCallback((d: string) => {
+    setViewDay(d === day ? null : d);
+    setTimelineSignal((n) => n + 1);
+    window.setTimeout(() => {
+      document.getElementById('section-timeline')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  }, [day]);
 
   const unscheduleTask = useCallback(async (task: Task) => {
     try {
@@ -229,7 +257,7 @@ export default function App() {
 
   useEffect(() => {
     if (!resizing) return;
-    const task = dayTasks.find((t) => t.id === resizing.taskId);
+    const task = viewTasks.find((t) => t.id === resizing.taskId);
     const startMinOfDay = task?.scheduledStart ? minutesOfDayInTz(task.scheduledStart, tz) : GRID_START_MIN;
 
     const clampEnd = (min: number) => Math.max(startMinOfDay + MIN_BLOCK_MIN, min);
@@ -244,7 +272,7 @@ export default function App() {
       setResizing(null);
       if (min === null || !task) return;
       try {
-        const endIso = zonedTimeToUtc(day, minutesToHHMM(clampEnd(min)), tz).toISOString();
+        const endIso = zonedTimeToUtc(shownDay, minutesToHHMM(clampEnd(min)), tz).toISOString();
         await updateTask(task.id, { scheduled_end: endIso });
         await reload();
       } catch (e2) {
@@ -260,7 +288,7 @@ export default function App() {
     // タスクの再取得(dayTasks更新)はリサイズ完了後の1回だけで十分。
     // 依存に dayTasks 全体を入れるとドラッグ中に再バインドされてしまうため taskId だけを見る。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resizing?.taskId, dropMinutes, day, tz]);
+  }, [resizing?.taskId, dropMinutes, shownDay, tz]);
 
   // 「毎日やっている作業」をその日の分だけ自動でタスクにする。
   // 二重起票は recurrence_runs の unique 制約が防ぐので、開くたびに呼んでよい。
@@ -312,7 +340,7 @@ export default function App() {
     };
   }, [session, profile, syncCalendar]);
 
-  const todayEvents = useMemo(() => eventsOnDay(events, day, tz), [events, day, tz]);
+  const shownEvents = useMemo(() => eventsOnDay(events, shownDay, tz), [events, shownDay, tz]);
 
   // 圏外で貯めた起票をオンライン復帰時に送る
   useEffect(() => {
@@ -414,7 +442,7 @@ export default function App() {
     }
     // 投稿したらそのタスクの仕事は終わり。同じタスクに投稿文が複数ある時は、全部投稿してから完了にする
     if (!posted || clip.kind !== 'x_post' || !clip.taskId) return;
-    const task = [...openTasks, ...dayTasks].find((t) => t.id === clip.taskId && t.status !== 'done');
+    const task = [...openTasks, ...dayTasks, ...viewTasks].find((t) => t.id === clip.taskId && t.status !== 'done');
     if (!task) return;
     const rest = clips.filter((c) => c.taskId === task.id && c.kind === 'x_post' && c.id !== clip.id && !c.postedAt);
     if (rest.length > 0) return;
@@ -482,10 +510,19 @@ export default function App() {
         </div>
       )}
 
-      <Section id="timeline" title="今日の時間割">
+      <Section id="timeline" title={`時間割（${dayLabel(shownDay)}）`} openSignal={timelineSignal}>
+        <div className="day-nav">
+          <button className="btn" onClick={() => setViewDay(addDays(shownDay, -1) === day ? null : addDays(shownDay, -1))} aria-label="前の日">‹</button>
+          <input
+            type="date" value={shownDay} aria-label="日付を選ぶ"
+            onChange={(e) => e.target.value && setViewDay(e.target.value === day ? null : e.target.value)}
+          />
+          <button className="btn" onClick={() => setViewDay(addDays(shownDay, 1) === day ? null : addDays(shownDay, 1))} aria-label="次の日">›</button>
+          {shownDay !== day && <button className="btn tonal" onClick={() => setViewDay(null)}>今日に戻る</button>}
+        </div>
         <Timeline
-          events={todayEvents}
-          tasks={dayTasks}
+          events={shownEvents}
+          tasks={viewTasks}
           tz={tz}
           gridRef={gridRef}
           resizing={resizing}
@@ -514,7 +551,10 @@ export default function App() {
             : 'Googleカレンダーと未同期'}
           <button className="badge" onClick={() => void syncCalendar()} disabled={calState === 'loading'}>今すぐ同期</button>
         </div>
-        <CalendarView events={events} tasks={[...dayTasks, ...openTasks]} today={day} tz={tz} />
+        <CalendarView
+          events={events} tasks={[...viewTasks, ...dayTasks, ...openTasks]} today={day} tz={tz}
+          selectedDay={shownDay} onPickDay={showDay}
+        />
       </Section>
 
       <Section id="tasks" title="やること" count={sortedOpen.length}>
@@ -534,6 +574,8 @@ export default function App() {
           }}
           onDragHandleDown={beginDrag}
           onChangeWindow={(t, windowStart, dueDate) => void changeWindow(t, windowStart, dueDate)}
+          onChangeSchedule={(t, startIso, endIso) => void changeSchedule(t, startIso, endIso)}
+          onShowDay={showDay}
         />
       </Section>
 

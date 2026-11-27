@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { weekOf, monthOf, addMonths, addDays, monthLabel, weekLabel, onDay } from './calendar';
+import { weekOf, monthOf, addMonths, addDays, monthLabel, weekLabel, onDay, dayLabel } from './calendar';
 
 const TODAY = '2026-08-26'; // 水曜
 
@@ -72,6 +72,10 @@ describe('ラベル', () => {
   it('月', () => expect(monthLabel('2026-08-26')).toBe('2026年8月'));
   it('週（同月）', () => expect(weekLabel(weekOf(TODAY, TODAY))).toBe('8月 23日 〜 29日'));
   it('週（月またぎ）', () => expect(weekLabel(weekOf('2026-08-31', TODAY))).toBe('8月30日 〜 9月5日'));
+});
+
+describe('dayLabel', () => {
+  it('月日と曜日', () => expect(dayLabel('2026-11-28')).toBe('11月28日（土）'));
 });
 
 describe('onDay', () => {

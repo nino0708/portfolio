@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 const STORE_KEY = 'tempus.collapsed';
 
@@ -24,7 +24,7 @@ function writeCollapsed(id: string, collapsed: boolean) {
 
 /** 見出しを押すと開閉できる段落（カード）。項目が増えても一覧を見通せるようにする */
 export function Section({
-  id, title, count, defaultOpen = true, children,
+  id, title, count, defaultOpen = true, openSignal, children,
 }: {
   /** 開閉状態を覚えるためのキー */
   id: string;
@@ -32,12 +32,17 @@ export function Section({
   /** 閉じている時に見出しの横へ出す件数 */
   count?: number;
   defaultOpen?: boolean;
+  /** この値が変わったら開く（カレンダーの日付から時間割へ飛んだ時など） */
+  openSignal?: number;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(() => {
     const saved = readCollapsed()[id];
     return saved === undefined ? defaultOpen : !saved;
   });
+  useEffect(() => {
+    if (openSignal) { setOpen(true); writeCollapsed(id, false); }
+  }, [openSignal, id]);
   const toggle = () => {
     setOpen((v) => {
       writeCollapsed(id, v);
@@ -46,7 +51,7 @@ export function Section({
   };
 
   return (
-    <section className={`card section ${open ? '' : 'closed'}`}>
+    <section id={`section-${id}`} className={`card section ${open ? '' : 'closed'}`}>
       <h2>
         <button className="section-toggle" aria-expanded={open} onClick={toggle}>
           <span className="section-title">{title}</span>

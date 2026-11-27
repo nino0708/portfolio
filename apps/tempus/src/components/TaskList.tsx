@@ -23,6 +23,8 @@ export function TaskList({
   onMarkPosted,
   onDragHandleDown,
   onChangeWindow,
+  onChangeSchedule,
+  onShowDay,
 }: {
   tasks: Task[];
   now: string;
@@ -35,9 +37,11 @@ export function TaskList({
   onEstimate: (t: Task, min: number) => void;
   onToggleChecklist: (item: ChecklistItem) => void;
   onMarkPosted: (clip: Clip, posted: boolean) => void;
-  /** ハンドルを掴んだ瞬間に発火。今日の時間割へドラッグして配置できるようにする */
+  /** ハンドルを掴んだ瞬間に発火。開いている日の時間割へドラッグして配置できるようにする */
   onDragHandleDown: (t: Task, e: React.PointerEvent) => void;
   onChangeWindow: (t: Task, windowStart: string | null, dueDate: string | null) => void;
+  onChangeSchedule: (t: Task, startIso: string | null, endIso: string | null) => void;
+  onShowDay: (day: string) => void;
 }) {
   const [opened, setOpened] = useState<Set<string>>(new Set());
 
@@ -68,7 +72,7 @@ export function TaskList({
             <div className="task-row">
               <span
                 className="task-drag-handle"
-                title="ドラッグして今日の時間割に置く"
+                title="ドラッグして時間割に置く"
                 aria-label={`${t.title} を時間割に置く`}
                 onPointerDown={(e) => onDragHandleDown(t, e)}
               >
@@ -131,6 +135,8 @@ export function TaskList({
                 onMarkPosted={onMarkPosted}
                 today={today}
                 onChangeWindow={onChangeWindow}
+                onChangeSchedule={onChangeSchedule}
+                onShowDay={onShowDay}
               />
             )}
           </div>

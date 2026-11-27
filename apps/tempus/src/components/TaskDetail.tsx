@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { fmtTime } from '../lib/dates';
+import { fmtTime, zonedTimeToUtc } from '../lib/dates';
+import { dayLabel, localDay } from '../lib/calendar';
 import type { ChecklistItem, Clip, Task } from '../types/domain';
 import { clipPostText, notesDuplicateClip } from '../lib/xPost';
 
@@ -16,6 +17,7 @@ const SOURCE_LABEL: Record<Task['source'], string> = {
  */
 export function TaskDetail({
   task, checklist, clips, tz, today, onToggleChecklist, onMarkPosted, onChangeWindow,
+  onChangeSchedule, onShowDay,
 }: {
   task: Task;
   checklist: ChecklistItem[];
@@ -27,6 +29,10 @@ export function TaskDetail({
   onMarkPosted: (clip: Clip, posted: boolean) => void;
   /** 着手可能日・期限日を変えた時に呼ぶ。空欄に戻すとその項目はnullになる */
   onChangeWindow: (task: Task, windowStart: string | null, dueDate: string | null) => void;
+  /** 時間割に置く日時を変えた時に呼ぶ。null なら時間割から外す */
+  onChangeSchedule: (task: Task, startIso: string | null, endIso: string | null) => void;
+  /** その日の時間割を開く */
+  onShowDay: (day: string) => void;
 }) {
   // メモが投稿文と同じ文面なら、下の文案と同じものが2回並ぶだけなので出さない
   const showNotes = !!task.notes && !notesDuplicateClip(task.notes, clips);
@@ -37,7 +43,7 @@ export function TaskDetail({
   return (
     <div className="task-detail">
       <div className="detail-block">
-        <div className="detail-label">期間</div>
+        <div className="detail-label">期間<span className="detail-hint">カレンダーに点線で出る</span></div>
         <div className="detail-window">
           <label>
             開始
@@ -62,6 +68,12 @@ export function TaskDetail({
           </label>
         </div>
       </div>
+
+      <ScheduleBlock
+        task={task} tz={tz} today={today}
+        onChange={(s, e) => onChangeSchedule(task, s, e)}
+        onShowDay={onShowDay}
+      />
 
       {showNotes && (
         <div className="detail-block">
@@ -146,6 +158,95 @@ export function ClipBlock({
         )}
       </div>
       {copyError && <div className="detail-meta warn">コピーできなかった。本文を長押しして選んで。</div>}
+    </div>
+  );
+}
+
+/**
+ * 時間割に置く日時。時間割でドラッグ・伸縮した結果がここに出て、ここで変えれば時間割と
+ * カレンダーが動く（同じ scheduled_start / scheduled_end を見ている）。
+ */
+function ScheduleBlock({
+  task, tz, today, onChange, onShowDay,
+}: {
+  task: Task;
+  tz: string;
+  today: string;
+  onChange: (startIso: string | null, endIso: string | null) => void;
+  onShowDay: (day: string) => void;
+}) {
+  const scheduled = !!(task.scheduledStart && task.scheduledEnd);
+  const savedDay = scheduled ? localDay(task.scheduledStart!, tz) : '';
+  const savedStart = scheduled ? fmtTime(task.scheduledStart!, tz) : '';
+  const savedEnd = scheduled ? fmtTime(task.scheduledEnd!, tz) : '';
+
+  // 入力途中は下書きに持つ。3つそろって終わりが始まりより後になった時だけ保存する
+  const [day, setDay] = useState(savedDay || task.windowStart || today);
+  const [start, setStart] = useState(savedStart);
+  const [end, setEnd] = useState(savedEnd);
+  const [synced, setSynced] = useState(`${savedDay}|${savedStart}|${savedEnd}`);
+  // 時間割でドラッグして変わった時は、保存済みの値で下書きを置き換える
+  const now = `${savedDay}|${savedStart}|${savedEnd}`;
+  if (now !== synced) {
+    setSynced(now);
+    if (scheduled) { setDay(savedDay); setStart(savedStart); setEnd(savedEnd); }
+  }
+
+  const addMin = (hhmm: string, min: number) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    const t = Math.min(24 * 60 - 1, h * 60 + m + min);
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  };
+
+  const save = (d: string, s: string, e: string) => {
+    if (!d || !s || !e || e <= s) return;
+    onChange(zonedTimeToUtc(d, s, tz).toISOString(), zonedTimeToUtc(d, e, tz).toISOString());
+  };
+
+  const invalid = !!(start && end && end <= start);
+
+  return (
+    <div className="detail-block">
+      <div className="detail-label">
+        時間割
+        <span className="detail-hint">{scheduled ? `${dayLabel(savedDay)} ${savedStart}〜${savedEnd}` : 'まだ置いていない'}</span>
+      </div>
+      <div className="detail-window">
+        <label>
+          日付
+          <input type="date" value={day} onChange={(ev) => {
+            setDay(ev.target.value);
+            save(ev.target.value, start, end);
+          }} />
+        </label>
+        <label>
+          開始
+          <input type="time" step={900} value={start} onChange={(ev) => {
+            const s = ev.target.value;
+            // 終わりが空なら見積もり分を足して埋める（時間割にドラッグした時と同じ長さ）
+            const e = end && end > s ? end : (s ? addMin(s, task.estimateMin) : '');
+            setStart(s); setEnd(e);
+            save(day, s, e);
+          }} />
+        </label>
+        <label className={invalid ? 'overdue' : ''}>
+          終了
+          <input type="time" step={900} value={end} className={invalid ? 'overdue' : ''} onChange={(ev) => {
+            setEnd(ev.target.value);
+            save(day, start, ev.target.value);
+          }} />
+        </label>
+      </div>
+      {invalid && <div className="detail-meta warn">終了は開始より後にする</div>}
+      <div className="row" style={{ marginTop: 10 }}>
+        {scheduled && (
+          <>
+            <button className="btn tonal" onClick={() => onShowDay(savedDay)}>この日の時間割を見る</button>
+            <button className="btn" onClick={() => { setStart(''); setEnd(''); onChange(null, null); }}>時間割から外す</button>
+          </>
+        )}
+        {!scheduled && <span className="detail-meta">開始の時刻を入れると、その日の時間割とカレンダーに出る</span>}
+      </div>
     </div>
   );
 }
