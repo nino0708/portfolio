@@ -16,3 +16,4 @@
 - `supabase` CLI は Mac のターミナル.app から叩く（非TTYだとキーチェーン待ちで無言でハングする）。`wrangler` は非TTYでも通る
 - デプロイ: 画面は `npm run deploy`（build → wrangler で Worker `divine-breeze-3e59` へ。`wrangler.jsonc`）。Edge Function は `npx supabase functions deploy <name>`、migration は `npx supabase db push`、secrets は `npx supabase secrets list/set`
 - 使い終わった設計メモは `docs/archive/`
+- デザイン（2026-11-27〜）: アイコン（白地のドット方眼＋青いチェックボックス）に合わせた白×青。色は `src/styles.css` 冒頭のトークンだけで決める（青 `#3d6df2`）。アイコン原画から `public/icon-*.png`・`apple-touch-icon.png`・`icon-maskable-512.png` を書き出し済み。ロゴは `src/components/Logo.tsx`

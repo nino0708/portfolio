@@ -7,13 +7,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Tempus',
         short_name: 'Tempus',
         description: '時間割型のタスク管理',
-        theme_color: '#1f6f4a',
-        background_color: '#f6f8f6',
+        theme_color: '#3d6df2',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         // ホーム画面から1タップで起票できるようにする（起票コストを潰す要件）
@@ -24,7 +24,7 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

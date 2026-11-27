@@ -1,44 +1,56 @@
-/* Tempus — Material Design 3 / 緑基調。
-   クリーンな土台（余白・細く淡いボーダー）を保ちつつ、色味とホーム感を足す。 */
+/* Tempus — アプリアイコン（白地のドット方眼・青いチェックボックス）に揃えたデザイン。
+   白い紙にドット方眼、アクセントは一色の青。角丸の四角とチェックを全体のモチーフにする。 */
 :root {
-  --primary: #1f6f4a;
+  --primary: #3d6df2;              /* アイコンの青 */
   --on-primary: #ffffff;
-  --primary-container: #a7f0c6;
-  --on-primary-container: #00210f;
-  --secondary: #4e6355;
-  --tertiary: #3b6470;
-  --surface: #f6faf7;
-  --surface-container: #ecf1ee;
-  --surface-container-high: #e5ebe7;
-  --on-surface: #171d19;
-  --on-surface-variant: #414942;
-  --outline: #717972;
-  --outline-variant: #c0c9c1;
-  --error: #ba1a1a;
-  --warn: #8a5300;
-  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04);
-  --radius: 16px;
-  --radius-sm: 10px;
+  --primary-container: #e4ecfe;
+  --on-primary-container: #16337f;
+  --secondary: #5b6785;
+  --tertiary: #0e9f8e;             /* 予定（カレンダー）。青いタスクと見分ける */
+  --bg: #f7f9fe;
+  --surface: #ffffff;
+  --surface-container: #ffffff;
+  --surface-container-high: #f1f5fe;
+  --on-surface: #141a2e;
+  --on-surface-variant: #5a6480;
+  --outline: #8a94ad;
+  --outline-variant: #dfe6f5;
+  --dot: #d3dffb;                  /* アイコンのドット */
+  --hero-bg: #3d6df2;
+  --on-hero: #ffffff;
+  --error: #d93a3a;
+  --warn: #b26a00;
+  --shadow: 0 1px 2px rgba(20,40,110,.04), 0 10px 28px -18px rgba(30,60,160,.30);
+  --check-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --radius: 20px;
+  --radius-sm: 12px;
   --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  /* ロゴの幾何学的なサンセリフに近い書体。無ければ本文の書体で太字にする */
+  --font-brand: "Avenir Next", Avenir, Montserrat, Poppins, var(--font);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --primary: #8bd5aa;
-    --on-primary: #003920;
-    --primary-container: #00522f;
-    --on-primary-container: #a7f0c6;
-    --secondary: #b5ccbb;
-    --tertiary: #a3cddb;
-    --surface: #0f1512;
-    --surface-container: #1b211d;
-    --surface-container-high: #252b27;
-    --on-surface: #dfe4e0;
-    --on-surface-variant: #c0c9c1;
-    --outline: #8a938b;
-    --outline-variant: #414942;
-    --error: #ffb4ab;
-    --warn: #ffb95c;
-    --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --primary: #8aa9ff;
+    --on-primary: #0b1a46;
+    --primary-container: #1f3478;
+    --on-primary-container: #dbe5ff;
+    --secondary: #a9b4d0;
+    --tertiary: #4fd1c0;
+    --bg: #0c1120;
+    --surface: #121a2d;
+    --surface-container: #141c30;
+    --surface-container-high: #1c2540;
+    --on-surface: #e6ebf7;
+    --on-surface-variant: #a3aecb;
+    --outline: #6d7896;
+    --outline-variant: #2a3452;
+    --dot: #232d4a;
+    --hero-bg: #2d55d6;            /* 暗所では白文字が読める濃さの青にする */
+    --on-hero: #ffffff;
+    --error: #ff8f8f;
+    --warn: #ffbf5c;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.7);
+    --check-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5' fill='none' stroke='%230b1a46' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 
@@ -47,98 +59,128 @@ html, body, #root { height: 100%; }
 body {
   margin: 0;
   font-family: var(--font);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--on-surface);
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
 }
 
-/* 奥行きの層。写真ではなくベクターで作る:
-   画像だと高解像度で数MBになり、通信とバンドルを食う割に、拡大すると滲む。
-   多層の放射グラデーションなら数KBで、どの画面密度でも破綻しない。 */
+/* アイコンと同じドット方眼。画像ではなくグラデーション1枚で敷くので数バイトで済む */
 .bg-decor {
   position: fixed; inset: 0; z-index: -2; pointer-events: none;
-  background:
-    radial-gradient(60rem 40rem at 12% -8%,  color-mix(in srgb, var(--primary)  22%, transparent) 0%, transparent 60%),
-    radial-gradient(48rem 36rem at 92% 6%,   color-mix(in srgb, var(--tertiary) 20%, transparent) 0%, transparent 62%),
-    radial-gradient(52rem 40rem at 78% 92%,  color-mix(in srgb, var(--primary)  14%, transparent) 0%, transparent 66%),
-    radial-gradient(40rem 30rem at 4% 78%,   color-mix(in srgb, var(--secondary) 16%, transparent) 0%, transparent 64%);
+  background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 1.9px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
 }
-/* きめ細かい粒子。のっぺりした面に触感を足して、板に見えるのを防ぐ */
+/* 上端は方眼を薄めて、ロゴまわりを白く抜く */
 .bg-decor::after {
-  content: ''; position: absolute; inset: 0; opacity: .5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, var(--bg) 0, color-mix(in srgb, var(--bg) 0%, transparent) 220px);
 }
 button { font: inherit; cursor: pointer; }
 input, textarea { font: inherit; }
 
-.app { max-width: 880px; margin: 0 auto; padding: 0 16px 96px; }
+/* チェックボックスはアイコンのモチーフ（角丸の四角＋チェック）にする */
+input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0;
+  width: 20px; height: 20px; flex-shrink: 0; cursor: pointer;
+  border: 2px solid var(--primary); border-radius: 6px;
+  background: var(--surface) center / 100% no-repeat;
+  transition: background-color .12s, transform .12s;
+}
+input[type="checkbox"]:checked { background-color: var(--primary); background-image: var(--check-img); }
+input[type="checkbox"]:active { transform: scale(.9); }
+input[type="checkbox"]:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent); outline-offset: 2px; }
+
+.app { max-width: 880px; margin: 0 auto; padding: 0 16px 112px; }
 /* グリッド/フレックスの子は既定が min-width:auto で、長いタイトルがカラムを
    押し広げて横スクロールを起こす。ここを止めないと狭い画面で右端が切れる。 */
 .slot > *, .task-row > * { min-width: 0; }
 .slot-title, .task-title, .banner { overflow-wrap: anywhere; }
 
-/* ホーム感を出すヒーロー */
-.hero {
-  margin: 16px 0 20px;
-  padding: 22px 20px;
-  border-radius: 24px;
-  background:
-    radial-gradient(28rem 18rem at 88% -20%, rgba(255,255,255,.30) 0%, transparent 60%),
-    linear-gradient(135deg, var(--primary) 0%, var(--tertiary) 100%);
-  color: var(--on-primary);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.28),
-    0 18px 40px -22px color-mix(in srgb, var(--primary) 85%, black);
+/* ロゴ（アイコンのチェック＋ワードマーク） */
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(14px + env(safe-area-inset-top)) 2px 0;
 }
-.hero h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .02em; }
-.hero p { margin: 0; opacity: .9; font-size: 13px; }
-.hero-stats { display: flex; gap: 20px; margin-top: 16px; }
-.hero-stat b { display: block; font-size: 24px; line-height: 1.1; }
+.brand-mark { width: 30px; height: 30px; color: var(--primary); flex-shrink: 0; }
+.brand-name {
+  font-family: var(--font-brand); font-weight: 800; font-size: 23px;
+  letter-spacing: -.01em; color: var(--primary);
+}
+.brand-sub { margin-left: auto; font-size: 12px; color: var(--on-surface-variant); }
+
+/* 今日の要約。アイコンを反転させた青地にドット方眼 */
+.hero {
+  position: relative; overflow: hidden;
+  margin: 14px 0 20px;
+  padding: 22px 20px 18px;
+  border-radius: 24px;
+  background-color: var(--hero-bg);
+  background-image: radial-gradient(circle, rgba(255,255,255,.22) 1.4px, transparent 1.8px);
+  background-size: 20px 20px;
+  background-position: 10px 10px;
+  color: var(--on-hero);
+  box-shadow: 0 16px 34px -20px color-mix(in srgb, var(--hero-bg) 90%, black);
+}
+.hero h1 {
+  margin: 0 0 2px; font-family: var(--font-brand); font-size: 28px; font-weight: 800;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+}
+.hero p { margin: 0; opacity: .85; font-size: 13px; }
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.hero-stat {
+  padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--on-hero) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-hero) 22%, transparent);
+}
+.hero-stat b {
+  display: block; font-family: var(--font-brand); font-size: 24px; font-weight: 800;
+  line-height: 1.1; font-variant-numeric: tabular-nums;
+}
 .hero-stat span { font-size: 11px; opacity: .85; }
 
 .card {
   position: relative;
-  background: color-mix(in srgb, var(--surface-container) 82%, transparent);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 70%, transparent);
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
   border-radius: var(--radius);
   padding: 18px;
-  margin-bottom: 18px;
-  /* 上端の細い明るい線＋足元の柔らかい影で、面ではなく板として浮かせる */
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
-    0 1px 2px rgba(0,0,0,.05),
-    0 10px 26px -14px rgba(0,0,0,.28);
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
 }
 .card h2 {
-  margin: 0 0 12px; font-size: 14px; font-weight: 600;
-  color: var(--on-surface-variant); letter-spacing: .04em;
-  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 14px; font-size: 15px; font-weight: 700;
+  color: var(--on-surface); letter-spacing: .02em;
+  display: flex; align-items: center; gap: 9px;
 }
+/* 見出しの印はアイコンの角丸四角。枠だけだとチェックボックスに見えるので塗る */
 .card h2::before {
-  content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--primary);
+  content: ''; width: 10px; height: 10px; flex-shrink: 0;
+  background: var(--primary); border-radius: 3px;
 }
 
 /* 常時1行入力欄 — 起票コストを潰す最重要UI。全画面で下部固定 */
 .capture {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--outline-variant);
 }
 .capture-inner { max-width: 880px; margin: 0 auto; display: flex; gap: 8px; }
 .capture input {
-  flex: 1; padding: 13px 16px; border-radius: 999px;
-  border: 1px solid var(--outline-variant);
+  flex: 1; min-width: 0; padding: 13px 16px; border-radius: 14px;
+  border: 1.5px solid var(--outline-variant);
   background: var(--surface-container-high); color: var(--on-surface);
 }
-.capture input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+.capture input::placeholder { color: var(--outline); }
+.capture input:focus { outline: none; border-color: var(--primary); background: var(--surface); }
 .capture button {
-  padding: 0 20px; border-radius: 999px; border: none;
-  background: var(--primary); color: var(--on-primary); font-weight: 600;
+  padding: 0 20px; border-radius: 14px; border: none;
+  background: var(--primary); color: var(--on-primary); font-weight: 700;
+  box-shadow: 0 6px 14px -8px var(--primary);
 }
 .capture-hint { max-width: 880px; margin: 6px auto 0; font-size: 11px; color: var(--on-surface-variant); }
 
@@ -148,11 +190,10 @@ input, textarea { font: inherit; }
   display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center;
   gap: 12px; padding: 11px 13px; border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--outline-variant) 65%, transparent);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent), 0 1px 2px rgba(0,0,0,.04);
+  background: var(--surface);
 }
-.slot.event { background: color-mix(in srgb, var(--tertiary) 12%, var(--surface)); }
-.slot.task { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.slot.event { background: color-mix(in srgb, var(--tertiary) 9%, var(--surface)); border-left: 4px solid var(--tertiary); }
+.slot.task { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); border-left: 4px solid var(--primary); }
 .slot.proposal { border-style: dashed; background: transparent; }
 .slot-time { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--on-surface-variant); white-space: nowrap; }
 .slot .btn, .slot .badge, .task-row .badge { white-space: nowrap; flex-shrink: 0; }
@@ -181,8 +222,8 @@ input, textarea { font: inherit; }
   display: flex; flex-direction: column; gap: 2px;
   border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
 }
-.timeline-block.event { background: color-mix(in srgb, var(--tertiary) 14%, var(--surface)); }
-.timeline-block.task { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+.timeline-block.event { background: color-mix(in srgb, var(--tertiary) 12%, var(--surface)); border-left: 4px solid var(--tertiary); }
+.timeline-block.task { background: color-mix(in srgb, var(--primary) 11%, var(--surface)); border-left: 4px solid var(--primary); }
 .timeline-block.task.done { opacity: .55; }
 .timeline-block-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .timeline-remove {
@@ -206,21 +247,28 @@ input, textarea { font: inherit; }
   position: fixed; z-index: 50; transform: translate(-50%, -120%);
   pointer-events: none; max-width: 220px;
   padding: 6px 10px; border-radius: var(--radius-sm); font-size: 13px;
-  background: var(--primary); color: var(--on-primary); box-shadow: 0 4px 14px rgba(0,0,0,.2);
+  background: var(--primary); color: var(--on-primary); box-shadow: 0 8px 18px -8px var(--primary);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .drag-ghost.over { outline: 2px solid var(--on-primary); }
 
 .task-row {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
   padding: 10px 4px; border-bottom: 1px solid var(--outline-variant);
+}
+/* 狭い画面ではタイトルを1文字幅に潰さず、バッジ類を2行目の右寄せへ回す */
+.task-row .task-open { flex: 1 1 150px; }
+.task-open + .badge { margin-left: auto; }
+@media (max-width: 560px) {
+  /* 120px = ドラッグ印・候補・チェックボックスの幅。残りを全部タイトルに渡し、バッジは必ず2行目へ */
+  .task-row .task-open { flex-basis: calc(100% - 120px); }
 }
 .task-row:last-child, .task-item:last-child .task-row { border-bottom: none; }
 .task-title { flex: 1; font-size: 14px; }
 .task-title.done { text-decoration: line-through; opacity: .5; }
 
 .badge {
-  font-size: 10px; padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; padding: 2px 7px; border-radius: 6px;
   border: 1px solid var(--outline-variant); color: var(--on-surface-variant);
   white-space: nowrap;
 }
@@ -239,10 +287,16 @@ input, textarea { font: inherit; }
 .badge.line { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--on-primary-container); border-color: transparent; }
 
 .btn {
-  padding: 7px 14px; border-radius: 999px; border: 1px solid var(--outline);
-  background: transparent; color: var(--on-surface); font-size: 13px;
+  padding: 7px 14px; border-radius: 12px; border: 1.5px solid var(--outline-variant);
+  background: var(--surface); color: var(--on-surface); font-size: 13px; font-weight: 600;
+  transition: transform .1s, border-color .12s;
 }
-.btn.filled { background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 600; }
+.btn:hover:not(:disabled) { border-color: var(--primary); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn.filled {
+  background: var(--primary); color: var(--on-primary); border-color: transparent;
+  box-shadow: 0 6px 14px -8px var(--primary);
+}
 .btn.tonal { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
 .btn:disabled { opacity: .45; cursor: default; }
 a.btn { display: inline-block; text-decoration: none; }
@@ -252,7 +306,7 @@ a.btn { display: inline-block; text-decoration: none; }
   padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px;
   margin-bottom: 12px; border: 1px solid var(--outline-variant);
 }
-.banner.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: transparent; }
+.banner.warn { background: color-mix(in srgb, var(--warn) 12%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
 .banner.info { background: var(--surface-container-high); }
 
 .empty { padding: 20px 4px; color: var(--on-surface-variant); font-size: 13px; text-align: center; }
@@ -260,18 +314,30 @@ a.btn { display: inline-block; text-decoration: none; }
 .spacer { flex: 1; }
 
 .signin { display: grid; place-items: center; min-height: 100vh; padding: 24px; text-align: center; }
-.signin h1 { font-size: 30px; margin: 0 0 6px; }
+.signin-logo {
+  width: 120px; height: 120px; border-radius: 28px; display: block; margin: 0 auto 20px;
+  border: 1px solid var(--outline-variant);
+  box-shadow: 0 18px 40px -22px rgba(30,60,160,.45);
+}
+.signin h1 {
+  font-family: var(--font-brand); font-size: 34px; font-weight: 800;
+  letter-spacing: -.01em; color: var(--primary); margin: 0 0 6px;
+}
 .signin p { color: var(--on-surface-variant); font-size: 14px; margin: 0 0 24px; }
+.signin .btn { padding: 11px 22px; font-size: 14px; }
 
 /* ---- カレンダー（週/月） ---- */
 .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .cal-label { font-size: 14px; min-width: 9em; text-align: center; }
 .cal-head .btn { padding: 6px 12px; }
 
-.seg { display: inline-flex; border: 1px solid var(--outline-variant); border-radius: 999px; overflow: hidden; }
+.seg {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px;
+  background: var(--surface-container-high); border: 1px solid var(--outline-variant);
+}
 .seg button {
   border: none; background: transparent; color: var(--on-surface-variant);
-  padding: 6px 14px; font-size: 13px;
+  padding: 5px 14px; font-size: 13px; border-radius: 9px;
 }
 .seg button.on { background: var(--primary); color: var(--on-primary); font-weight: 600; }
 
@@ -285,16 +351,16 @@ a.btn { display: inline-block; text-decoration: none; }
 
 .cal-cell {
   min-height: 84px; padding: 5px 5px 6px; border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
   display: flex; flex-direction: column; gap: 3px; overflow: hidden;
 }
 .cal-grid.week .cal-cell { min-height: 150px; }
 .cal-cell.out { opacity: .38; }
 .cal-cell.today {
   border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary),
-              0 6px 18px -12px color-mix(in srgb, var(--primary) 80%, black);
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .cal-date { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--on-surface-variant); }

@@ -11,6 +11,7 @@ import { Recurrences } from './components/Recurrences';
 import { Review } from './components/Review';
 import { CaptureBar } from './components/CaptureBar';
 import { LooseClips } from './components/LooseClips';
+import { Brand } from './components/Logo';
 import { groupByTaskId } from './lib/tasks';
 import type { CalendarEvent, ChecklistItem, Clip, Task } from './types/domain';
 import './styles.css';
@@ -86,6 +87,7 @@ createRoot(document.getElementById('root')!).render(
   <>
     <div className="bg-decor" aria-hidden="true" />
     <div className="app">
+    <Brand />
     <div className="hero">
       <h1>2026-08-25</h1>
       <p>二瀬樹</p>

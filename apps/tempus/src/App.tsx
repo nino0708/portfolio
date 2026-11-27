@@ -35,6 +35,7 @@ import { RecentlyDone } from './components/RecentlyDone';
 import { Review } from './components/Review';
 import { LooseClips } from './components/LooseClips';
 import { Verifications } from './components/Verifications';
+import { Brand } from './components/Logo';
 import type {
   CalendarEvent, ChecklistItem, Clip, Profile, Task, Verification,
 } from './types/domain';
@@ -459,6 +460,7 @@ export default function App() {
       <div className="signin">
         <div className="bg-decor" aria-hidden="true" />
         <div>
+          <img className="signin-logo" src="/icon-512.png" alt="" />
           <h1>Tempus</h1>
           <p>予定の隙間に、やることを置く。</p>
           <button className="btn filled" onClick={() => void signIn()}>Google でログイン</button>
@@ -471,6 +473,7 @@ export default function App() {
     <>
       <div className="bg-decor" aria-hidden="true" />
       <div className="app">
+      <Brand />
       <div className="hero">
         <h1>{day}</h1>
         <p>{profile?.displayName ?? ''}</p>
@@ -512,7 +515,7 @@ export default function App() {
           onUnschedule={(t) => void unscheduleTask(t)}
           onResizeStart={beginResize}
         />
-        {/* .card の backdrop-filter が position:fixed の基準点を書き換えてしまうため、
+        {/* 祖先に transform や backdrop-filter が入ると position:fixed の基準点が変わるため、
             document.body 直下へポータルして常に画面座標で浮かせる */}
         {drag && createPortal(
           <div
