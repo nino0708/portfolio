@@ -151,6 +151,26 @@ input[type="checkbox"]:focus-visible { outline: 3px solid color-mix(in srgb, var
   color: var(--on-surface); letter-spacing: .02em;
   display: flex; align-items: center; gap: 9px;
 }
+/* 段落の見出し。見出し全体が開閉ボタン */
+.section-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  padding: 0; border: none; background: none; color: inherit;
+  font: inherit; text-align: left;
+}
+.section-title { min-width: 0; }
+.section-count {
+  font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px;
+  background: var(--primary-container); color: var(--on-primary-container);
+  font-variant-numeric: tabular-nums;
+}
+.section-chevron {
+  margin-left: auto; font-size: 11px; color: var(--on-surface-variant);
+  transition: transform .15s;
+}
+.section.closed .section-chevron { transform: rotate(-90deg); }
+.section.closed h2 { margin-bottom: 0; }
+.section-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
+
 /* 見出しの印はアイコンの角丸四角。枠だけだとチェックボックスに見えるので塗る */
 .card h2::before {
   content: ''; width: 10px; height: 10px; flex-shrink: 0;
@@ -257,8 +277,8 @@ input[type="checkbox"]:focus-visible { outline: 3px solid color-mix(in srgb, var
 .task-row .task-open { flex: 1 1 150px; }
 .task-open + .badge { margin-left: auto; }
 @media (max-width: 560px) {
-  /* 120px = ドラッグ印・候補・チェックボックスの幅。残りを全部タイトルに渡し、バッジは必ず2行目へ */
-  .task-row .task-open { flex-basis: calc(100% - 120px); }
+  /* 64px = ドラッグ印・チェックボックスとその間の幅。残りを全部タイトルに渡し、バッジは必ず2行目へ */
+  .task-row .task-open { flex-basis: calc(100% - 64px); }
 }
 .task-row:last-child, .task-item:last-child .task-row { border-bottom: none; }
 .task-title { flex: 1; font-size: 14px; }
@@ -419,23 +439,6 @@ a.btn { display: inline-block; text-decoration: none; }
   background: var(--surface-container-high); color: var(--on-surface);
 }
 
-/* ---- Claude の講評 ---- */
-.review-list { display: flex; flex-direction: column; gap: 8px; }
-.review-item {
-  display: flex; gap: 10px; align-items: flex-start;
-  padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13.5px; line-height: 1.6;
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
-}
-.review-item .badge { flex-shrink: 0; margin-top: 1px; }
-/* テキスト側を伸ばさないと、折り返した2行目が字下げされて見える */
-.review-item > span:last-child { flex: 1; min-width: 0; text-align: left; }
-.review-item.overload { border-left: 3px solid var(--warn); }
-.review-item.deadline { border-left: 3px solid var(--error); }
-.review-item.grouping,
-.review-item.order    { border-left: 3px solid var(--tertiary); }
-.review-item.ok       { border-left: 3px solid var(--primary); }
-
 /* ---- タスクの詳細（行を開いた中身） ---- */
 /* タイトルは見た目そのままで開閉も兼ねる。行の中で一番広い当たり判定にする */
 .task-open {
@@ -505,10 +508,6 @@ a.btn { display: inline-block; text-decoration: none; }
   color: var(--error);
 }
 
-.task-slot-candidates {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  padding: 8px 12px 12px 34px;
-}
 
 /* ---- 完了したタスク（戻せる一覧） ---- */
 .done-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }

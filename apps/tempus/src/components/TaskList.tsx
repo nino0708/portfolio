@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { leadTime, leadTimeLabel, urgencyRank } from '../lib/leadtime';
-import { findSlotCandidates } from '../lib/slotCandidates';
-import { fmtTime } from '../lib/dates';
 import { TaskDetail } from './TaskDetail';
-import type { BusyBlock, ChecklistItem, Clip, Task } from '../types/domain';
+import type { ChecklistItem, Clip, Task } from '../types/domain';
 
 /**
  * 期限だけ見ていると「まだ3日ある」と思ったまま詰む。
@@ -17,7 +15,6 @@ export function TaskList({
   now,
   timezone,
   today,
-  busy,
   checklistByTask,
   clipsByTask,
   onFinishNow,
@@ -25,16 +22,13 @@ export function TaskList({
   onToggleChecklist,
   onMarkPosted,
   onDragHandleDown,
-  onScheduleIso,
   onChangeWindow,
 }: {
   tasks: Task[];
   now: string;
   timezone: string;
-  /** 今日の日付 'YYYY-MM-DD'。候補ボタンの表示条件と候補算出に使う */
+  /** 今日の日付 'YYYY-MM-DD'。期限切れの表示に使う */
   today: string;
-  /** 今日のカレンダー予定＋確定済みの時間ブロック。候補算出のbusyとして使う */
-  busy: BusyBlock[];
   checklistByTask: Map<string, ChecklistItem[]>;
   clipsByTask: Map<string, Clip[]>;
   onFinishNow: (t: Task) => void;
@@ -43,21 +37,11 @@ export function TaskList({
   onMarkPosted: (clip: Clip, posted: boolean) => void;
   /** ハンドルを掴んだ瞬間に発火。今日の時間割へドラッグして配置できるようにする */
   onDragHandleDown: (t: Task, e: React.PointerEvent) => void;
-  /** 候補パネルで時間を選んだ時に発火。ドラッグ&ドロップ配置と同じ結果になる */
-  onScheduleIso: (t: Task, startIso: string, endIso: string) => void;
   onChangeWindow: (t: Task, windowStart: string | null, dueDate: string | null) => void;
 }) {
   const [opened, setOpened] = useState<Set<string>>(new Set());
-  const [pickerOpen, setPickerOpen] = useState<Set<string>>(new Set());
 
   const toggle = (id: string) => setOpened((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  });
-
-  const togglePicker = (id: string) => setPickerOpen((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -78,10 +62,6 @@ export function TaskList({
         const clips = clipsByTask.get(t.id) ?? [];
         const hasDetail = Boolean(t.notes) || checklist.length > 0 || clips.length > 0;
         const isOpen = opened.has(t.id);
-        // 期間未設定なら常に対象。設定済みなら今日がその範囲に入っている時だけ候補を出す
-        const inWindow = !t.windowStart
-          || (t.windowStart <= today && (!t.dueAt || today <= t.dueAt.slice(0, 10)));
-        const isPickerOpen = pickerOpen.has(t.id);
 
         return (
           <div key={t.id} className="task-item">
@@ -94,17 +74,6 @@ export function TaskList({
               >
                 ⠿
               </span>
-              {inWindow && (
-                <button
-                  className="badge"
-                  title="今日の空き時間の候補を出す"
-                  aria-expanded={isPickerOpen}
-                  aria-label={`${t.title} を置く候補を出す`}
-                  onClick={() => togglePicker(t.id)}
-                >
-                  候補
-                </button>
-              )}
               <input
                 type="checkbox"
                 checked={t.status === 'done'}
@@ -152,18 +121,6 @@ export function TaskList({
                 {isOpen ? '▲' : '▼'}
               </button>
             </div>
-            {isPickerOpen && (
-              <SlotPickerPanel
-                task={t}
-                today={today}
-                timezone={timezone}
-                busy={busy}
-                onPick={(startIso, endIso) => {
-                  onScheduleIso(t, startIso, endIso);
-                  togglePicker(t.id);
-                }}
-              />
-            )}
             {isOpen && (
               <TaskDetail
                 task={t}
@@ -179,37 +136,6 @@ export function TaskList({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function SlotPickerPanel({
-  task, today, timezone, busy, onPick,
-}: {
-  task: Task;
-  today: string;
-  timezone: string;
-  busy: BusyBlock[];
-  onPick: (startIso: string, endIso: string) => void;
-}) {
-  const dayStartIso = new Date(`${today}T00:00:00`).toISOString();
-  const dayEndIso = new Date(`${today}T23:59:59`).toISOString();
-  const candidates = findSlotCandidates({
-    dayStartIso, dayEndIso, busy, estimateMin: task.estimateMin,
-  });
-
-  return (
-    <div className="task-slot-candidates">
-      {candidates.length === 0 && <div className="detail-empty">今日は空きがない</div>}
-      {candidates.map((c) => (
-        <button
-          key={c.startIso}
-          className="btn tonal"
-          onClick={() => onPick(c.startIso, c.endIso)}
-        >
-          {fmtTime(c.startIso, timezone)}〜{fmtTime(c.endIso, timezone)}
-        </button>
-      ))}
     </div>
   );
 }

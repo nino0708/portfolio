@@ -10,7 +10,7 @@ import {
 import {
   GRID_START_MIN, GRID_END_MIN, MIN_BLOCK_MIN, yToSnappedMinutes, minutesToHHMM,
 } from './lib/timelineGrid';
-import { syncGoogleDay, loadCachedEvents, toBusyBlocks } from './lib/google';
+import { syncGoogleDay, loadCachedEvents } from './lib/google';
 import {
   listOpenTasks, listDayTasks, createTask, updateTask,
   startTask, finishTask, groupByTaskId, listRecentlyDone, reopenTask,
@@ -19,8 +19,6 @@ import { listClips, setClipPosted } from './lib/clips';
 import { listChecklistItems, setChecklistDone } from './lib/checklist';
 import { priorityScore } from './lib/plan';
 import * as offline from './lib/offline';
-import { fetchPlanReview, loadCachedReview, CLAUDE_REVIEW_ENABLED, type ReviewNote } from './lib/review';
-import { buildInsights } from '../supabase/functions/_shared/insight';
 import {
   materializeForDay, listRecurrences, createRecurrence,
   setRecurrenceActive, setRecurrenceChecklist, deleteRecurrence,
@@ -31,7 +29,7 @@ import { TaskList } from './components/TaskList';
 import { CalendarView } from './components/CalendarView';
 import { Recurrences } from './components/Recurrences';
 import { RecentlyDone } from './components/RecentlyDone';
-import { Review } from './components/Review';
+import { Section } from './components/Section';
 import { LooseClips } from './components/LooseClips';
 import { Brand } from './components/Logo';
 import type {
@@ -60,13 +58,6 @@ export default function App() {
   const [recentDone, setRecentDone] = useState<Task[]>([]);
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
-  // 毎朝7時のcronが plan_reviews に保存した見立て。Claude を有効にしていなければ
-  // 中身は計算で出したもの（model='deterministic'）で、表示もそう名乗らせる。
-  const [review, setReview] = useState<ReviewNote[]>([]);
-  const [reviewModel, setReviewModel] = useState<string | null>(null);
-  const [reviewFromCache, setReviewFromCache] = useState(false);
-  const [reviewLoading, setReviewLoading] = useState(false);
-  const [reviewError, setReviewError] = useState<string | null>(null);
 
   // 「やること」からのドラッグと、時間割ブロックの下端リサイズ。
   // どちらもポインタイベントで自前実装（HTML5 DnDはスマホのタッチだと使えないため）。
@@ -142,16 +133,6 @@ export default function App() {
       setNotice(`時間割への配置に失敗した: ${e instanceof Error ? e.message : String(e)}`);
     }
   }, [day, tz, reload]);
-
-  // 候補ボタンからの配置。分単位のscheduleTaskと違い、findSlotCandidatesが返すISO文字列をそのまま使う。
-  const scheduleTaskIso = useCallback(async (task: Task, startIso: string, endIso: string) => {
-    try {
-      await updateTask(task.id, { scheduled_start: startIso, scheduled_end: endIso });
-      await reload();
-    } catch (e) {
-      setNotice(`時間割への配置に失敗した: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }, [reload]);
 
   // 期間（着手可能日〜期限）の変更。値はTaskDetailの<input type="date">からそのまま渡ってくる。
   const changeWindow = useCallback(async (task: Task, windowStart: string | null, dueDate: string | null) => {
@@ -277,16 +258,6 @@ export default function App() {
     // 依存に dayTasks 全体を入れるとドラッグ中に再バインドされてしまうため taskId だけを見る。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resizing?.taskId, dropMinutes, day, tz]);
-
-  // 起動時は保存済みの講評を読むだけ。API は叩かない（開くたびに課金しない）
-  useEffect(() => {
-    if (!session || !profile) return;
-    void loadCachedReview(day).then((r) => {
-      setReview(r.notes);
-      setReviewModel(r.model);
-      setReviewFromCache(true);
-    }).catch(() => {});
-  }, [session, profile, day]);
 
   // 「毎日やっている作業」をその日の分だけ自動でタスクにする。
   // 二重起票は recurrence_runs の unique 制約が防ぐので、開くたびに呼んでよい。
@@ -419,21 +390,6 @@ export default function App() {
     setNotice(`「${task.title}」を完了にした`);
   };
 
-  // 計算だけで出す見立て。API を叩かないので何度描き直してもタダ。
-  const insights = useMemo(() => {
-    if (!profile) return [];
-    return buildInsights({
-      now: new Date().toISOString(), day, timezone: tz,
-      workdayStart: profile.workdayStart, workdayEnd: profile.workdayEnd,
-      busy: toBusyBlocks(events),
-      tasks: [...openTasks, ...dayTasks].map((t) => ({
-        id: t.id, title: t.title, estimateMin: t.estimateMin,
-        importance: t.importance, dueAt: t.dueAt, status: t.status,
-        scheduledStart: t.scheduledStart, scheduledEnd: t.scheduledEnd,
-      })),
-    }) as ReviewNote[];
-  }, [profile, day, tz, events, openTasks, dayTasks]);
-
   if (!ready) return <div className="signin"><p>読み込み中</p></div>;
 
   if (!session) {
@@ -483,8 +439,7 @@ export default function App() {
       )}
       {calState === 'failed' && <div className="banner warn">カレンダーを読めなかった。表示は前回のキャッシュ。</div>}
 
-      <div className="card">
-        <h2>今日の時間割</h2>
+      <Section id="timeline" title="今日の時間割">
         <Timeline
           events={events}
           tasks={dayTasks}
@@ -507,50 +462,18 @@ export default function App() {
           </div>,
           document.body,
         )}
-      </div>
+      </Section>
 
-      <div className="card">
-        <h2>カレンダー</h2>
+      <Section id="calendar" title="カレンダー">
         <CalendarView events={events} tasks={[...dayTasks, ...openTasks]} today={day} tz={tz} />
-      </div>
+      </Section>
 
-      <div className="card">
-        <h2>今日の見立て</h2>
-        <Review
-          notes={insights}
-          savedNotes={review}
-          savedModel={reviewModel}
-          savedFromCache={reviewFromCache}
-          claudeAvailable={CLAUDE_REVIEW_ENABLED}
-          loading={reviewLoading}
-          error={reviewError}
-          onAsk={async () => {
-            setReviewLoading(true);
-            setReviewError(null);
-            try {
-              const r = await fetchPlanReview(day, { force: review.length > 0 });
-              setReview(r.notes);
-              setReviewModel(r.model);
-              setReviewFromCache(r.cached);
-              setReviewError(r.error);
-            } finally { setReviewLoading(false); }
-          }}
-        />
-      </div>
-
-      <div className="card">
-        <h2>やること（優先順）</h2>
+      <Section id="tasks" title="やること" count={sortedOpen.length}>
         <TaskList
           tasks={sortedOpen}
           now={new Date().toISOString()}
           timezone={tz}
           today={day}
-          busy={[
-            ...toBusyBlocks(events),
-            ...dayTasks
-              .filter((t) => t.scheduledStart && t.scheduledEnd)
-              .map((t) => ({ start: t.scheduledStart!, end: t.scheduledEnd! })),
-          ]}
           checklistByTask={checklistByTask}
           clipsByTask={clipsByTask}
           onToggleChecklist={(item) => void toggleChecklist(item)}
@@ -561,10 +484,9 @@ export default function App() {
             await reload();
           }}
           onDragHandleDown={beginDrag}
-          onScheduleIso={(t, startIso, endIso) => void scheduleTaskIso(t, startIso, endIso)}
           onChangeWindow={(t, windowStart, dueDate) => void changeWindow(t, windowStart, dueDate)}
         />
-      </div>
+      </Section>
 
       <LooseClips clips={looseClips} onMarkPosted={(clip, posted) => void markPosted(clip, posted)} />
 
@@ -574,8 +496,7 @@ export default function App() {
         await reload();
       }} />
 
-      <div className="card">
-        <h2>定常作業</h2>
+      <Section id="recurrences" title="定常作業" count={recurrences.length}>
         <Recurrences
           items={recurrences}
           busy={busy}
@@ -606,7 +527,7 @@ export default function App() {
             await reload();
           }}
         />
-      </div>
+      </Section>
 
       <div className="row" style={{ marginTop: 24 }}>
         <span className="spacer" />

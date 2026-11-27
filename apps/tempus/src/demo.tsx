@@ -8,7 +8,7 @@ import { Timeline } from './components/Timeline';
 import { TaskList } from './components/TaskList';
 import { CalendarView } from './components/CalendarView';
 import { Recurrences } from './components/Recurrences';
-import { Review } from './components/Review';
+import { Section } from './components/Section';
 import { CaptureBar } from './components/CaptureBar';
 import { LooseClips } from './components/LooseClips';
 import { Brand } from './components/Logo';
@@ -101,48 +101,30 @@ createRoot(document.getElementById('root')!).render(
       カレンダーの接続が切れている（再読み込みでGoogleのトークンが消えるため）。
       <button className="btn" style={{ marginLeft: 8 }}>つなぎ直す</button>
     </div>
-    <div className="card">
-      <h2>今日の時間割</h2>
+    <Section id="timeline" title="今日の時間割">
       <Timeline
         events={events} tasks={dayTasks} tz={TZ}
         gridRef={demoGridRef} resizing={null}
         onStart={() => {}} onFinish={() => {}}
         onUnschedule={() => {}} onResizeStart={() => {}}
       />
-    </div>
-    <div className="card">
-      <h2>カレンダー</h2>
+    </Section>
+    <Section id="calendar" title="カレンダー">
       <CalendarView events={events} tasks={[...dayTasks, ...openTasks]} today="2026-08-26" tz={TZ} />
-    </div>
+    </Section>
 
-    <div className="card">
-      <h2>今日の見立て</h2>
-      <Review
-        notes={[
-          { kind: 'overload', text: '今日は合計6時間。予定を引くと2時間しか空きが無い' },
-          { kind: 'deadline', text: 'RDS移行の設計書は着手期限を過ぎている。今日やるなら最優先' },
-          { kind: 'grouping', text: 'CloudFormationと監視設定は似た作業。続けて置くと切り替えが減る' },
-        ]}
-        savedNotes={[]} savedModel={null} savedFromCache={false} claudeAvailable={false}
-        loading={false} error={null} onAsk={() => {}}
-      />
-    </div>
-
-    <div className="card">
-      <h2>やること（優先順）</h2>
+    <Section id="tasks" title="やること">
       <TaskList tasks={openTasks} now={iso(13)} timezone={TZ} today="2026-08-25"
-        busy={[{ start: iso(10), end: iso(11) }, { start: iso(19), end: iso(20) }]}
         checklistByTask={groupByTaskId(checklistItems)}
         clipsByTask={groupByTaskId(clips)}
         onToggleChecklist={() => {}} onMarkPosted={() => {}}
         onFinishNow={() => {}} onEstimate={() => {}} onDragHandleDown={() => {}}
-        onScheduleIso={() => {}} onChangeWindow={() => {}} />
-    </div>
+        onChangeWindow={() => {}} />
+    </Section>
 
     <LooseClips clips={clips.filter((c) => c.taskId === null)} onMarkPosted={() => {}} />
 
-    <div className="card">
-      <h2>定常作業</h2>
+    <Section id="recurrences" title="定常作業">
       <Recurrences
         items={[
           { id: 'r1', title: 'X投稿（Built Japan 朝）', rule: 'daily', estimateMin: 10, active: true,
@@ -156,7 +138,7 @@ createRoot(document.getElementById('root')!).render(
         onCreate={() => {}} onToggle={() => {}} onDelete={() => {}}
         onSaveChecklist={async () => true}
       />
-    </div>
+    </Section>
 
     <CaptureBar onSubmit={async () => {}} offlineCount={2} />
     </div>

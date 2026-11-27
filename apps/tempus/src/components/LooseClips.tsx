@@ -1,4 +1,5 @@
 import { ClipBlock } from './TaskDetail';
+import { Section } from './Section';
 import type { Clip } from '../types/domain';
 
 /**
@@ -16,14 +17,13 @@ export function LooseClips({
   if (clips.length === 0) return null;
 
   return (
-    <div className="card">
-      <h2>貼るだけの文案</h2>
+    <Section id="loose-clips" title="貼るだけの文案" count={clips.length}>
       <p className="slot-meta" style={{ marginBottom: 12 }}>
         タスクに紐付いていない分。投稿したら押しておくと消える。
       </p>
       {clips.map((clip) => (
         <ClipBlock key={clip.id} clip={clip} onMarkPosted={onMarkPosted} />
       ))}
-    </div>
+    </Section>
   );
 }
