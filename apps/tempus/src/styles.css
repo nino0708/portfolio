@@ -412,6 +412,7 @@ a.btn { display: inline-block; text-decoration: none; }
   background: var(--surface-container-high); color: var(--on-surface);
 }
 .rec-checklist { margin-top: 10px; resize: vertical; font-size: 13px; line-height: 1.6; }
+.rec-title:focus, .rec-checklist:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .rec-form input[type="number"] {
   padding: 6px 8px; border-radius: 8px;
   border: 1px solid var(--outline-variant);
