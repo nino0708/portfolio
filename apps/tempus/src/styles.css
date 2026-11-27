@@ -110,16 +110,13 @@ input[type="checkbox"]:focus-visible { outline: 3px solid color-mix(in srgb, var
 }
 .brand-sub { margin-left: auto; font-size: 12px; color: var(--on-surface-variant); }
 
-/* 今日の要約。アイコンを反転させた青地にドット方眼 */
+/* 今日の要約。ドット方眼は背景だけに使い、ここは無地の青にする */
 .hero {
   position: relative; overflow: hidden;
   margin: 14px 0 20px;
   padding: 22px 20px 18px;
   border-radius: 24px;
-  background-color: var(--hero-bg);
-  background-image: radial-gradient(circle, rgba(255,255,255,.22) 1.4px, transparent 1.8px);
-  background-size: 20px 20px;
-  background-position: 10px 10px;
+  background: var(--hero-bg);
   color: var(--on-hero);
   box-shadow: 0 16px 34px -20px color-mix(in srgb, var(--hero-bg) 90%, black);
 }
