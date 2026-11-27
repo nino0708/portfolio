@@ -73,7 +73,9 @@ export function onDay<T extends { start: string; end: string }>(
 ): T[] {
   return items.filter((it) => {
     const s = localDay(it.start, timezone);
-    const e = localDay(it.end, timezone);
+    // 終わりは含まない。翌日0時ちょうどに終わる予定（終日予定など）を翌日にも出さないため
+    const endMs = Date.parse(it.end);
+    const e = endMs > Date.parse(it.start) ? localDay(new Date(endMs - 1).toISOString(), timezone) : s;
     return s <= day && day <= e;
   });
 }

@@ -93,6 +93,44 @@ type GEvent = {
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
 };
+type GCalendar = { id: string; summary?: string; selected?: boolean; hidden?: boolean; timeZone?: string };
+
+/** 'YYYY-MM-DD' がそのタイムゾーンで何時間ずれているか（'+09:00' の形） */
+function offsetOf(date: string, timeZone: string): string {
+  try {
+    const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
+      .formatToParts(new Date(`${date}T12:00:00Z`))
+      .find((p) => p.type === 'timeZoneName')?.value ?? '';
+    return part.match(/GMT([+-]\d{2}:\d{2})/)?.[1] ?? '+00:00';
+  } catch {
+    return '+00:00';
+  }
+}
+
+/**
+ * 終日予定の境界。以前は UTC の0時で保存していたため、日本時間では朝9時〜翌朝9時になり
+ * 終日予定が翌日のマスにも出ていた。カレンダーのタイムゾーンの0時にする。
+ */
+const allDayAt = (date: string, timeZone: string) => `${date}T00:00:00${offsetOf(date, timeZone)}`;
+
+/** Googleの一覧APIは1回で最大250件。続きがあれば全部たどる */
+async function fetchAllPages<T>(base: URL, token: string, key: 'items'): Promise<{ items: T[]; timeZone?: string }> {
+  const items: T[] = [];
+  let timeZone: string | undefined;
+  let pageToken: string | undefined;
+  for (let i = 0; i < 20; i++) {
+    const url = new URL(base);
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = await res.json() as { [k: string]: unknown; nextPageToken?: string; timeZone?: string };
+    items.push(...((body[key] as T[]) ?? []));
+    timeZone ??= body.timeZone;
+    pageToken = body.nextPageToken;
+    if (!pageToken) break;
+  }
+  return { items, timeZone };
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -143,58 +181,109 @@ Deno.serve(async (req) => {
   const timeMin = new Date(now.getTime() - 2 * 86400000);          // 少し過去も取る（今日の朝の予定など）
   const timeMax = new Date(now.getTime() + days * 86400000);
 
-  const url = new URL('https://www.googleapis.com/calendar/v3/calendars/primary/events');
-  url.searchParams.set('timeMin', timeMin.toISOString());
-  url.searchParams.set('timeMax', timeMax.toISOString());
-  url.searchParams.set('singleEvents', 'true');   // 繰り返しは個々の予定に展開して取る
-  url.searchParams.set('orderBy', 'startTime');
-  url.searchParams.set('maxResults', String(MAX_EVENTS));
-
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) {
-    const msg = `カレンダーを読めない: HTTP ${res.status}`;
+  // 主カレンダーだけでなく、Googleカレンダーで表示にしているカレンダーを全部取る
+  // （仕事用・家族と共有など、別カレンダーに入れた予定が出てこなかったため）
+  let calendars: GCalendar[];
+  try {
+    const list = new URL('https://www.googleapis.com/calendar/v3/users/me/calendarList');
+    list.searchParams.set('maxResults', '250');
+    const all = (await fetchAllPages<GCalendar>(list, token, 'items')).items;
+    calendars = all.filter((c) => c.selected && !c.hidden);
+    if (calendars.length === 0) calendars = [{ id: 'primary' }];
+  } catch (e) {
+    const msg = `カレンダーの一覧を読めない: ${e instanceof Error ? e.message : String(e)}`;
     await db.from('google_credentials').update({ last_error: msg }).eq('owner_id', ownerId);
     return json({ ok: false, error: msg }, 502);
   }
-  const payload = await res.json() as { items?: GEvent[] };
 
-  const rows = (payload.items ?? [])
-    .filter((e) => e.status !== 'cancelled')
-    .map((e) => {
-      const isAllDay = !e.start?.dateTime;
-      const s = e.start?.dateTime ?? (e.start?.date ? `${e.start.date}T00:00:00Z` : null);
-      const en = e.end?.dateTime ?? (e.end?.date ? `${e.end.date}T00:00:00Z` : null);
-      if (!s || !en) return null;
-      return {
-        owner_id: ownerId,
-        google_event_id: e.id,
-        calendar_id: 'primary',
-        title: e.summary ?? '(無題)',
-        start_at: s,
-        end_at: en,
-        is_all_day: isAllDay,
-        synced_at: new Date().toISOString(),
-      };
-    })
-    .filter((r): r is NonNullable<typeof r> => r !== null);
-
+  const syncedAt = new Date().toISOString();
   let upserted = 0;
-  if (rows.length > 0) {
-    const { error } = await db.from('calendar_events_cache')
-      .upsert(rows, { onConflict: 'owner_id,calendar_id,google_event_id' });
-    if (error) return json({ ok: false, error: `保存できない: ${error.message}` }, 500);
-    upserted = rows.length;
+  let removed = 0;
+  const failures: string[] = [];
+
+  for (const cal of calendars) {
+    const url = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`);
+    url.searchParams.set('timeMin', timeMin.toISOString());
+    url.searchParams.set('timeMax', timeMax.toISOString());
+    url.searchParams.set('singleEvents', 'true');   // 繰り返しは個々の予定に展開して取る
+    url.searchParams.set('orderBy', 'startTime');
+    url.searchParams.set('maxResults', String(MAX_EVENTS));
+
+    let events: GEvent[];
+    let calTz: string;
+    try {
+      const got = await fetchAllPages<GEvent>(url, token, 'items');
+      events = got.items;
+      calTz = got.timeZone ?? cal.timeZone ?? 'Asia/Tokyo';
+    } catch (e) {
+      // 1つのカレンダーが読めなくても、他は取り込む。消す処理もこのカレンダーはしない
+      failures.push(`${cal.summary ?? cal.id}: ${e instanceof Error ? e.message : String(e)}`);
+      continue;
+    }
+
+    const rows = events
+      .filter((e) => e.status !== 'cancelled')
+      .map((e) => {
+        const isAllDay = !e.start?.dateTime;
+        const s = e.start?.dateTime ?? (e.start?.date ? allDayAt(e.start.date, calTz) : null);
+        const en = e.end?.dateTime ?? (e.end?.date ? allDayAt(e.end.date, calTz) : null);
+        if (!s || !en) return null;
+        return {
+          owner_id: ownerId,
+          google_event_id: e.id,
+          calendar_id: cal.id,
+          title: e.summary ?? '(無題)',
+          start_at: s,
+          end_at: en,
+          is_all_day: isAllDay,
+          synced_at: syncedAt,
+        };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null);
+
+    if (rows.length > 0) {
+      const { error } = await db.from('calendar_events_cache')
+        .upsert(rows, { onConflict: 'owner_id,calendar_id,google_event_id' });
+      if (error) return json({ ok: false, error: `保存できない: ${error.message}` }, 500);
+      upserted += rows.length;
+    }
+
+    // Google側で消した・範囲外へ動かした予定を消す。今回の取り込みで触れなかった行が該当する。
+    // （以前はこれが無く、消した予定がいつまでも残っていた）
+    const { count } = await db.from('calendar_events_cache')
+      .delete({ count: 'exact' })
+      .eq('owner_id', ownerId)
+      .eq('calendar_id', cal.id)
+      .lt('start_at', timeMax.toISOString())
+      .gt('end_at', timeMin.toISOString())
+      .lt('synced_at', syncedAt);
+    removed += count ?? 0;
   }
 
-  // 取り込み範囲より古いキャッシュは消す（無料枠のDB容量を無駄に食わないため）
-  const { count: deleted } = await db.from('calendar_events_cache')
+  // 表示しなくなったカレンダーの予定と、取り込み範囲より古い予定は消す（無料枠のDB容量を食わないため）
+  const keepIds = calendars.map((c) => c.id);
+  const { count: dropped } = await db.from('calendar_events_cache')
+    .delete({ count: 'exact' })
+    .eq('owner_id', ownerId)
+    .not('calendar_id', 'in', `(${keepIds.map((id) => `"${id.replace(/"/g, '')}"`).join(',')})`);
+  const { count: old } = await db.from('calendar_events_cache')
     .delete({ count: 'exact' })
     .eq('owner_id', ownerId)
     .lt('end_at', timeMin.toISOString());
+  const deleted = removed + (dropped ?? 0) + (old ?? 0);
+
+  if (failures.length === calendars.length) {
+    const msg = `カレンダーを読めない: ${failures.join(' / ')}`;
+    await db.from('google_credentials').update({ last_error: msg }).eq('owner_id', ownerId);
+    return json({ ok: false, error: msg }, 502);
+  }
 
   await db.from('google_credentials')
-    .update({ last_sync_at: new Date().toISOString(), last_error: null })
+    .update({ last_sync_at: syncedAt, last_error: failures.length ? failures.join(' / ') : null })
     .eq('owner_id', ownerId);
 
-  return json({ ok: true, upserted, deleted: deleted ?? 0, days, from: timeMin.toISOString(), to: timeMax.toISOString() });
+  return json({
+    ok: true, upserted, deleted, days, calendars: calendars.length, failures,
+    from: timeMin.toISOString(), to: timeMax.toISOString(),
+  });
 });

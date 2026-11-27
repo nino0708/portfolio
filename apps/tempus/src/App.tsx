@@ -10,7 +10,7 @@ import {
 import {
   GRID_START_MIN, GRID_END_MIN, MIN_BLOCK_MIN, yToSnappedMinutes, minutesToHHMM,
 } from './lib/timelineGrid';
-import { syncGoogleDay, loadCachedEvents } from './lib/google';
+import { syncGoogleDay, loadCachedEvents, eventsOnDay } from './lib/google';
 import {
   listOpenTasks, listDayTasks, createTask, updateTask,
   startTask, finishTask, groupByTaskId, listRecentlyDone, reopenTask,
@@ -50,6 +50,9 @@ export default function App() {
   const [dayTasks, setDayTasks] = useState<Task[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [calState, setCalState] = useState<'synced' | 'no_token' | 'failed' | 'loading'>('loading');
+  const [calMessage, setCalMessage] = useState<string | null>(null);
+  const [calSyncedAt, setCalSyncedAt] = useState<Date | null>(null);
+  const calSyncing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [pendingCount, setPendingCount] = useState(offline.pending().length);
   const [notice, setNotice] = useState<string | null>(null);
@@ -273,14 +276,43 @@ export default function App() {
   }, [session, profile, day, reload]);
 
   // カレンダーは取れた時にDBへ寄せ、画面は常にキャッシュを読む（再読み込み後・圏外でも見える）
+  const syncCalendar = useCallback(async () => {
+    if (calSyncing.current) return;
+    calSyncing.current = true;
+    setCalState((s) => (s === 'synced' ? s : 'loading'));
+    try {
+      const r = await syncGoogleDay().catch((e) => ({ state: 'failed' as const, message: String(e) }));
+      setCalState(r.state);
+      setCalMessage(r.message);
+      if (r.state === 'synced') setCalSyncedAt(new Date());
+      setEvents(await loadCachedEvents());
+    } finally {
+      calSyncing.current = false;
+    }
+  }, []);
+
+  // 開いた時に加えて、アプリに戻ってきた時と、開きっぱなしの間も10分ごとに取り直す。
+  // PWA は閉じずに裏へ回すことが多く、開いた時の1回だけだと朝の予定のまま夜まで更新されなかった
   useEffect(() => {
     if (!session || !profile) return;
-    void (async () => {
-      const state = await syncGoogleDay(day, tz).catch(() => 'failed' as const);
-      setCalState(state);
-      setEvents(await loadCachedEvents(day, tz));
-    })();
-  }, [session, profile, day, tz]);
+    void syncCalendar();
+    let last = Date.now();
+    const maybeSync = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return;
+      last = Date.now();
+      void syncCalendar();
+    };
+    const timer = window.setInterval(() => { last = 0; maybeSync(); }, 10 * 60_000);
+    document.addEventListener('visibilitychange', maybeSync);
+    window.addEventListener('focus', maybeSync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', maybeSync);
+      window.removeEventListener('focus', maybeSync);
+    };
+  }, [session, profile, syncCalendar]);
+
+  const todayEvents = useMemo(() => eventsOnDay(events, day, tz), [events, day, tz]);
 
   // 圏外で貯めた起票をオンライン復帰時に送る
   useEffect(() => {
@@ -433,15 +465,26 @@ export default function App() {
       )}
       {calState === 'no_token' && (
         <div className="banner warn">
-          カレンダーの接続が切れている（再読み込みでGoogleのトークンが消えるため）。
-          <button className="btn" style={{ marginLeft: 8 }} onClick={() => void signIn()}>つなぎ直す</button>
+          <span>
+            Googleカレンダーとの連携が切れている。つなぎ直すと、以後は開くたびに自動で取り込む。
+            {calMessage && <span className="detail-meta" style={{ display: 'block' }}>理由: {calMessage}</span>}
+          </span>
+          <button className="btn filled" onClick={() => void signIn()}>つなぎ直す</button>
         </div>
       )}
-      {calState === 'failed' && <div className="banner warn">カレンダーを読めなかった。表示は前回のキャッシュ。</div>}
+      {calState === 'failed' && (
+        <div className="banner warn">
+          <span>
+            カレンダーを更新できなかった。表示は前回取り込んだ分。
+            {calMessage && <span className="detail-meta" style={{ display: 'block' }}>理由: {calMessage}</span>}
+          </span>
+          <button className="btn" onClick={() => void syncCalendar()}>もう一度</button>
+        </div>
+      )}
 
       <Section id="timeline" title="今日の時間割">
         <Timeline
-          events={events}
+          events={todayEvents}
           tasks={dayTasks}
           tz={tz}
           gridRef={gridRef}
@@ -465,6 +508,12 @@ export default function App() {
       </Section>
 
       <Section id="calendar" title="カレンダー">
+        <div className="cal-sync">
+          {calState === 'loading' ? 'Googleカレンダーと同期中'
+            : calSyncedAt ? `Googleカレンダーと同期 ${calSyncedAt.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}`
+            : 'Googleカレンダーと未同期'}
+          <button className="badge" onClick={() => void syncCalendar()} disabled={calState === 'loading'}>今すぐ同期</button>
+        </div>
         <CalendarView events={events} tasks={[...dayTasks, ...openTasks]} today={day} tz={tz} />
       </Section>
 

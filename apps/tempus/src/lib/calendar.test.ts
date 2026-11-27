@@ -88,6 +88,18 @@ describe('onDay', () => {
     expect(onDay([item], '2026-08-26', TZ)).toHaveLength(1);
   });
 
+  it('終日予定（その日の0時〜翌日0時）は翌日に出さない', () => {
+    const item = { start: '2026-11-28T00:00:00+09:00', end: '2026-11-29T00:00:00+09:00' };
+    expect(onDay([item], '2026-11-28', TZ)).toHaveLength(1);
+    expect(onDay([item], '2026-11-29', TZ)).toHaveLength(0);
+  });
+
+  it('2日間の終日予定は2日とも拾う', () => {
+    const item = { start: '2026-11-28T00:00:00+09:00', end: '2026-11-30T00:00:00+09:00' };
+    expect(onDay([item], '2026-11-29', TZ)).toHaveLength(1);
+    expect(onDay([item], '2026-11-30', TZ)).toHaveLength(0);
+  });
+
   it('windowStart〜dueAtの範囲に含まれる日はすべて拾う', () => {
     const items = [{ start: '2026-08-25T00:00:00', end: '2026-08-27T23:59:59', title: 'w' }];
     expect(onDay(items, '2026-08-24', TZ)).toHaveLength(0);

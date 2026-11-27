@@ -9,9 +9,15 @@ import type { CalendarEvent, BusyBlock } from '../types/domain';
  * 消えるため「ログイン直後の一瞬」しか取り込めず、実質ずっと空だった。
  * いまは初回に受け取った更新用トークンをサーバーへ預け、サーバーが取り直す。
  */
-export async function syncGoogleDay(_day?: string, _tz?: string): Promise<'synced' | 'no_token' | 'failed'> {
+export type CalendarSync = {
+  state: 'synced' | 'no_token' | 'failed';
+  /** うまくいかなかった理由（サーバーが返した文言）。画面にそのまま出す */
+  message: string | null;
+};
+
+export async function syncGoogleDay(): Promise<CalendarSync> {
   const { data } = await supabase.auth.getSession();
-  if (!data.session) return 'no_token';
+  if (!data.session) return { state: 'no_token', message: null };
 
   // ログイン直後だけ更新用トークンが載っている。載っていれば預ける（以後は不要）。
   const refreshToken = data.session.provider_refresh_token ?? undefined;
@@ -19,19 +25,27 @@ export async function syncGoogleDay(_day?: string, _tz?: string): Promise<'synce
   const { data: res, error } = await supabase.functions.invoke('calendar-sync', {
     body: refreshToken ? { refreshToken } : {},
   });
-  if (error) return 'failed';
-  if (res?.ok === true) return 'synced';
+  // 409/502 などはエラー扱いで返ってくる。中身を読まないと「失効」か「一時的な失敗」か区別できず、
+  // 以前は何でも「読めなかった」とだけ出ていた
+  let body = res as { ok?: boolean; needsReconnect?: boolean; error?: string } | null;
+  if (error) {
+    const ctx = (error as { context?: unknown }).context;
+    body = ctx instanceof Response ? await ctx.json().catch(() => null) : null;
+    if (!body) return { state: 'failed', message: error.message };
+  }
+  if (body?.ok === true) return { state: 'synced', message: null };
   // needsReconnect = 一度もトークンを預けていない or 失効した。ログインし直しが要る
-  return res?.needsReconnect ? 'no_token' : 'failed';
+  return { state: body?.needsReconnect ? 'no_token' : 'failed', message: body?.error ?? null };
 }
 
-export async function loadCachedEvents(day: string, tz: string): Promise<CalendarEvent[]> {
-  const { start, end } = dayBoundsUtc(day, tz);
+/**
+ * キャッシュにある予定を全部読む（サーバーが取り込むのは前2日〜3週間先なので数百件に収まる）。
+ * 以前は今日の分しか読まず、カレンダーの週・月表示に今日以外の予定が出ていなかった。
+ */
+export async function loadCachedEvents(): Promise<CalendarEvent[]> {
   const { data, error } = await supabase
     .from('calendar_events_cache')
     .select('*')
-    .lt('start_at', end.toISOString())
-    .gt('end_at', start.toISOString())
     .order('start_at');
   if (error || !data) return [];
   return data.map((r: Record<string, unknown>) => ({
@@ -45,6 +59,12 @@ export async function loadCachedEvents(day: string, tz: string): Promise<Calenda
     isAllDay: r.is_all_day as boolean,
     syncedAt: r.synced_at as string,
   }));
+}
+
+/** その日にかかる予定だけ（時間割用） */
+export function eventsOnDay(events: CalendarEvent[], day: string, tz: string): CalendarEvent[] {
+  const { start, end } = dayBoundsUtc(day, tz);
+  return events.filter((e) => Date.parse(e.startAt) < end.getTime() && Date.parse(e.endAt) > start.getTime());
 }
 
 /** 終日予定は時間を塞がない（塞ぐと一日中どこにも置けなくなる） */
