@@ -461,7 +461,7 @@ export default function App() {
           <h1>Tempus</h1>
           <p>予定の隙間に、やることを置く。</p>
           <button className="btn filled" onClick={() => void signIn()}>Google でログイン</button>
-          <p className="signin-links"><a href="/privacy.html">プライバシーポリシー</a></p>
+          <p className="signin-links"><a href="/privacy">プライバシーポリシー</a></p>
         </div>
       </div>
     );
@@ -623,7 +623,7 @@ export default function App() {
 
       <div className="row" style={{ marginTop: 24 }}>
         <span className="spacer" />
-        <a className="detail-meta" href="/privacy.html">プライバシーポリシー</a>
+        <a className="detail-meta" href="/privacy">プライバシーポリシー</a>
         <button className="btn" onClick={() => void signOut()}>ログアウト</button>
       </div>
 
