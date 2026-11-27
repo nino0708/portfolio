@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { describeRule, isValidRule, type Recurrence } from '../lib/recurrence';
+import { isSubmitEnter } from '../lib/keys';
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 
 type Preset = 'daily' | 'weekdays' | 'weekly' | 'monthly';
 
 /**
- * 「毎日やっている作業」の登録。X投稿のような定期作業を毎回手で書くのは
+ * 定常作業（毎日・毎週・毎月くり返す作業）の登録。X投稿のような作業を毎回手で書くのは
  * 起票コストそのものなので、ルールだけ登録して自動で起こす。
  */
 export function Recurrences({
@@ -19,6 +20,8 @@ export function Recurrences({
   busy: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // 手順を開いている定常作業。登録した手順は一覧では件数しか出ないので、開いて中身を見る
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [preset, setPreset] = useState<Preset>('daily');
   const [dows, setDows] = useState<number[]>([1]);
@@ -50,32 +53,65 @@ export function Recurrences({
   return (
     <div>
       {items.length === 0 && !open && (
-        <div className="empty">定期作業はまだ無い</div>
+        <div className="empty">定常作業はまだ無い</div>
       )}
 
-      {items.map((r) => (
-        <div key={r.id} className="task-row">
-          <input
-            type="checkbox"
-            checked={r.active}
-            onChange={() => onToggle(r.id, !r.active)}
-            aria-label={`${r.title} を有効/停止`}
-            title={r.active ? '有効（毎日この作業が起票される）' : '停止中'}
-          />
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span className={`task-title ${r.active ? '' : 'done'}`}>{r.title}</span>
-            <div className="slot-meta">
-              {describeRule(r.rule)} ／ {r.estimateMin}分
-              {r.checklist.length > 0 && ` ／ 手順${r.checklist.length}件`}
+      {items.map((r) => {
+        const isOpen = expanded === r.id;
+        const hasSteps = r.checklist.length > 0;
+        return (
+          <div key={r.id} className="task-item">
+            <div className="task-row">
+              <input
+                type="checkbox"
+                checked={r.active}
+                onChange={() => onToggle(r.id, !r.active)}
+                aria-label={`${r.title} を有効/停止`}
+                title={r.active ? '有効（この作業が自動で起票される）' : '停止中'}
+              />
+              <button
+                className="task-open"
+                aria-expanded={isOpen}
+                onClick={() => setExpanded(isOpen ? null : r.id)}
+              >
+                <span className={`task-title ${r.active ? '' : 'done'}`}>{r.title}</span>
+                <div className="slot-meta">
+                  {describeRule(r.rule)} ／ {r.estimateMin}分
+                  {hasSteps && ` ／ 手順${r.checklist.length}件`}
+                </div>
+              </button>
+              <button className="badge" onClick={() => onDelete(r.id)} title="削除">削除</button>
+              <button
+                className={`badge disclose ${hasSteps ? 'has' : ''}`}
+                aria-expanded={isOpen}
+                aria-label={`${r.title} の手順`}
+                title="手順を見る"
+                onClick={() => setExpanded(isOpen ? null : r.id)}
+              >
+                {isOpen ? '▲' : '▼'}
+              </button>
             </div>
-          </span>
-          <button className="badge" onClick={() => onDelete(r.id)} title="削除">削除</button>
-        </div>
-      ))}
+            {isOpen && (
+              <div className="task-detail">
+                <div className="detail-block">
+                  <div className="detail-label">手順</div>
+                  {hasSteps ? (
+                    <ol className="rec-steps">
+                      {r.checklist.map((step, i) => <li key={i}>{step}</li>)}
+                    </ol>
+                  ) : (
+                    <div className="detail-empty">手順は登録されていない</div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       {!open ? (
         <button className="btn tonal" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>
-          定期作業を追加
+          定常作業を追加
         </button>
       ) : (
         <div className="rec-form">
@@ -84,7 +120,7 @@ export function Recurrences({
             value={title}
             placeholder="作業の名前（例: X投稿 Built Japan 朝）"
             onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+            onKeyDown={(e) => { if (isSubmitEnter(e)) submit(); }}
           />
 
           <div className="seg" style={{ marginTop: 10 }}>

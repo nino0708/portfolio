@@ -127,7 +127,7 @@ export function TaskList({
               </span>}
               {t.importance === 'high' && <span className="badge high">高</span>}
               {t.source === 'line' && <span className="badge line">LINE</span>}
-              {t.source === 'template' && <span className="badge">定期</span>}
+              {t.source === 'template' && <span className="badge">定常</span>}
               {t.source === 'routine' && <span className="badge">部署</span>}
               <button
                 className={`badge ${t.estimateIsInferred ? 'inferred' : ''}`}

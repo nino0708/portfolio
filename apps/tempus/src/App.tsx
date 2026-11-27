@@ -300,7 +300,7 @@ export default function App() {
     void (async () => {
       const made = await materializeForDay(day).catch(() => [] as never[]);
       if (made.length > 0) {
-        setNotice(`定期作業 ${made.length} 件を今日のタスクにした`);
+        setNotice(`定常作業 ${made.length} 件を今日のタスクにした`);
         await reload();
       }
     })();
@@ -603,7 +603,7 @@ export default function App() {
       }} />
 
       <div className="card">
-        <h2>毎日やる作業</h2>
+        <h2>定常作業</h2>
         <Recurrences
           items={recurrences}
           busy={busy}
@@ -613,13 +613,13 @@ export default function App() {
               await createRecurrence(v);
               // 今日が該当日ならその場でタスクにする（明日まで待たせない）
               const made = await materializeForDay(day).catch(() => [] as Task[]);
-              if (made.length > 0) setNotice(`定期作業 ${made.length} 件を今日のタスクにした`);
+              if (made.length > 0) setNotice(`定常作業 ${made.length} 件を今日のタスクにした`);
               await reload();
             } finally { setBusy(false); }
           }}
           onToggle={async (id, active) => { await setRecurrenceActive(id, active); await reload(); }}
           onDelete={async (id) => {
-            if (!window.confirm('この定期作業を削除する？（作成済みのタスクは残る）')) return;
+            if (!window.confirm('この定常作業を削除する？（作成済みのタスクは残る）')) return;
             await deleteRecurrence(id);
             await reload();
           }}

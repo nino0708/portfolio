@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isSubmitEnter } from '../lib/keys';
 
 /**
  * 全画面に固定される1行入力欄。打って Enter で終わり。
@@ -48,7 +49,7 @@ export function CaptureBar({
           value={value}
           placeholder="思いついたことを書いて Enter"
           onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') void submit(); }}
+          onKeyDown={(e) => { if (isSubmitEnter(e)) void submit(); }}
           enterKeyHint="done"
         />
         <button onClick={() => void submit()} disabled={busy || !value.trim()}>追加</button>

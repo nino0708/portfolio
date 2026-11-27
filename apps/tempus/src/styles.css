@@ -398,7 +398,9 @@ a.btn { display: inline-block; text-decoration: none; }
   .cal-grid.week .cal-cell.out { display: none; }
 }
 
-/* ---- 定期作業の登録フォーム ---- */
+/* ---- 定常作業 ---- */
+.rec-steps { margin: 0; padding-left: 1.4em; font-size: 13.5px; line-height: 1.8; }
+.rec-steps li::marker { color: var(--primary); font-weight: 700; }
 .rec-form {
   margin-top: 12px; padding: 14px; border-radius: var(--radius-sm);
   border: 1px dashed var(--outline-variant);

@@ -142,7 +142,7 @@ createRoot(document.getElementById('root')!).render(
     <LooseClips clips={clips.filter((c) => c.taskId === null)} onMarkPosted={() => {}} />
 
     <div className="card">
-      <h2>毎日やる作業</h2>
+      <h2>定常作業</h2>
       <Recurrences
         items={[
           { id: 'r1', title: 'X投稿（Built Japan 朝）', rule: 'daily', estimateMin: 10, active: true,

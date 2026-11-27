@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Verification } from '../types/domain';
+import { isSubmitEnter } from '../lib/keys';
 
 /**
  * 検証ログ。仮説→結果→次アクションを1件ずつ記録する。1日100件を目標にするため
@@ -50,14 +51,14 @@ export function Verifications({
           value={hypothesis}
           placeholder="仮説・やること（例: 朝会をXより先にやると集中が続く）"
           onChange={(e) => setHypothesis(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+          onKeyDown={(e) => { if (isSubmitEnter(e)) submit(); }}
         />
         <div className="row" style={{ marginTop: 10 }}>
           <input
             value={category}
             placeholder="カテゴリ（任意・例: 自分軸）"
             onChange={(e) => setCategory(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+            onKeyDown={(e) => { if (isSubmitEnter(e)) submit(); }}
             style={{ flex: 1 }}
           />
           <button className="btn filled" onClick={submit} disabled={!hypothesis.trim()}>記録</button>

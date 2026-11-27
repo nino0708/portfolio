@@ -5,7 +5,7 @@ import { clipPostText, notesDuplicateClip } from '../lib/xPost';
 
 const SOURCE_LABEL: Record<Task['source'], string> = {
   app: 'アプリ', line: 'LINE', shortcut: 'ショートカット',
-  template: '定期作業', routine: 'ルーティン',
+  template: '定常作業', routine: 'ルーティン',
 };
 
 /**
