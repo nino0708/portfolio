@@ -30,6 +30,8 @@ export default defineConfig({
       workbox: {
         // 圏外では「見る＋起票」だけできればよい。編集・完了はオンライン時のみ。
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // プライバシーポリシーは独立した静的ページ。アプリ本体（index.html）に差し替えさせない
+        navigateFallbackDenylist: [/^\/privacy\.html$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/rest/v1/'),

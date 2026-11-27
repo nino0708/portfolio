@@ -22,3 +22,4 @@
 - 2026-11-28: 「今日の見立て」と「候補」（空き時間の提案ボタン）を画面とコードから削除。Edge Function `plan-review` と毎朝の cron（`0014_review_cron.prod.sql`）はまだ動いているが画面では使っていない。各段落は `src/components/Section.tsx` で見出しを押すと開閉でき、閉じた状態は端末ごとに localStorage に残る
 - カレンダー連携（2026-11-28 改修）: `calendar-sync` は Google で表示中のカレンダーを全部取り込み、Google 側で消した予定はキャッシュからも消す。終日予定はカレンダーのタイムゾーンの0時で保存。画面は開いた時・アプリに戻った時・10分ごとに同期し、失敗理由をそのまま出す。OAuth が「テスト」公開だと更新用トークンが7日で切れる（README の 3.）
 - 時間割は「今日」固定ではなく開いている日（App の `viewDay`、null=今日）を出す。日付送り・カレンダーのマスを押す・タスク詳細の「この日の時間割を見る」で切り替わり、ドラッグ・伸縮もその日に対して保存する。タスク詳細の「時間割」ブロックは scheduled_start/end を直接編集し、時間割とカレンダーは同じ値を読む
+- プライバシーポリシーは `public/privacy.html`（Google OAuth 同意画面の本番公開に必要）。扱うデータを変えたら更新する。Service Worker のナビゲーション代替から外してある（`vite.config.ts` の `navigateFallbackDenylist`）

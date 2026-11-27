@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>プライバシーポリシー | Tempus</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="theme-color" content="#f7f9fe" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c1120" media="(prefers-color-scheme: dark)" />
+  <style>
+    :root {
+      --primary: #3d6df2; --bg: #f7f9fe; --surface: #ffffff; --ink: #141a2e;
+      --sub: #5a6480; --line: #dfe6f5; --dot: #d3dffb;
+      --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --primary: #8aa9ff; --bg: #0c1120; --surface: #141c30; --ink: #e6ebf7; --sub: #a3aecb; --line: #2a3452; --dot: #232d4a; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--font); color: var(--ink); line-height: 1.85;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 1.9px);
+      background-size: 24px 24px; background-position: 12px 12px;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--primary); }
+    .brand svg { width: 28px; height: 28px; }
+    .brand b { font-family: "Avenir Next", Avenir, Montserrat, var(--font); font-weight: 800; font-size: 21px; }
+    article {
+      margin-top: 18px; padding: 28px 24px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: 0 10px 28px -18px rgba(30, 60, 160, .3);
+    }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    .meta { color: var(--sub); font-size: 13px; margin: 0 0 20px; }
+    h2 { font-size: 16px; margin: 28px 0 8px; display: flex; align-items: center; gap: 9px; }
+    h2::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--primary); flex-shrink: 0; }
+    p, li { font-size: 14.5px; }
+    ul { padding-left: 1.3em; margin: 6px 0; }
+    a { color: var(--primary); }
+    .note { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
+    .en { margin-top: 36px; padding-top: 8px; border-top: 1px solid var(--line); }
+    footer { text-align: center; color: var(--sub); font-size: 12px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3.5" y="4.5" width="25" height="23" rx="6" fill="none" stroke="currentColor" stroke-width="3" />
+      <path d="M10.5 16.5l4 4 7.5-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <b>Tempus</b>
+  </a>
+
+  <article>
+    <h1>プライバシーポリシー</h1>
+    <p class="meta">制定日・最終更新日: 2026年11月28日</p>
+
+    <p>Tempus（以下「本アプリ」）は、予定の空き時間にやることを置くための個人用タスク管理アプリです。本アプリが扱う情報と、その使い方を次のとおり定めます。</p>
+
+    <h2>取得する情報</h2>
+    <ul>
+      <li><strong>Google アカウントの基本情報</strong>: ログインに使うメールアドレスと表示名。</li>
+      <li><strong>Google カレンダーの予定</strong>: Google カレンダーで表示しているカレンダーの予定のうち、タイトル・開始と終了の日時・終日かどうか。読み取り専用の権限（<code>calendar.readonly</code>）だけを使い、予定を作成・変更・削除することはありません。</li>
+      <li><strong>Google の更新用トークン</strong>: ログインし直さなくても予定を取り込めるようにするためのものです。</li>
+      <li><strong>利用者が入力した内容</strong>: タスク、メモ、手順、定常作業、投稿文案、時間割の日時など。</li>
+      <li><strong>LINE 連携を使う場合</strong>: LINE のユーザーIDと、LINE から送ったメッセージの本文（タスクとして登録するため）。</li>
+    </ul>
+
+    <h2>使い方</h2>
+    <ul>
+      <li>カレンダーの予定は、時間割とカレンダー表示に出して、空き時間にタスクを置く判断に使うためだけに使います。</li>
+      <li>入力された内容は、本アプリの画面に表示するためだけに使います。</li>
+      <li>広告、販売、第三者への提供、利用者の行動の分析には使いません。</li>
+      <li>AI（機械学習モデル）への入力や学習には使いません。</li>
+    </ul>
+
+    <h2>保存場所と保存期間</h2>
+    <ul>
+      <li>データは、本アプリが使うデータベース（Supabase）に保存されます。画面は Cloudflare から配信されます。</li>
+      <li>カレンダーの予定は、取り込み時点の2日前から3週間先までの分を保存し、それより古い予定や Google 側で消された予定は、次の取り込み時に削除します。</li>
+      <li>Google の更新用トークンはサーバー側だけで扱い、ブラウザからは読めないようにしています。</li>
+      <li>端末内には、圏外のときに書いた未送信のタスクと、画面の開閉状態だけを保存します。</li>
+      <li>その他のデータは、利用者が削除するか、削除を依頼するまで保存します。</li>
+    </ul>
+
+    <h2>Google ユーザーデータの取り扱い</h2>
+    <p class="note">本アプリによる Google API から受け取った情報の使用および他のアプリへの転送は、限定使用の要件を含む <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API サービスのユーザーデータに関するポリシー</a>に準拠します。</p>
+
+    <h2>連携の解除とデータの削除</h2>
+    <ul>
+      <li>Google カレンダーとの連携は、Google アカウントの<a href="https://myaccount.google.com/connections" rel="noopener">「サードパーティ製のアプリとサービス」</a>からいつでも解除できます。解除すると、本アプリは以後カレンダーを読めなくなります。</li>
+      <li>保存されたデータ（取り込んだ予定と更新用トークンを含む）の削除を希望する場合は、下記の連絡先までご連絡ください。確認のうえ削除します。</li>
+    </ul>
+
+    <h2>お問い合わせ</h2>
+    <p>Google のログイン画面（同意画面）に表示される、本アプリのサポートメールアドレスまでご連絡ください。</p>
+
+    <h2>改定</h2>
+    <p>内容を変える場合は、このページを更新し、上の最終更新日を改めます。</p>
+
+    <section class="en" lang="en">
+      <h2>Summary in English</h2>
+      <ul>
+        <li>Tempus is a personal task manager. It reads your Google Calendar with read-only access (<code>calendar.readonly</code>) to show event titles and times next to your tasks. It never creates, edits, or deletes calendar events.</li>
+        <li>Data is stored in the app's database (Supabase) and used only to display it to you. It is not sold, shared with third parties, used for advertising, or used to train AI models.</li>
+        <li>Calendar events are kept only for the window from 2 days ago to 3 weeks ahead. The Google refresh token is handled server-side only.</li>
+        <li>Tempus's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+        <li>You can revoke access at any time from your Google Account's <a href="https://myaccount.google.com/connections" rel="noopener">third-party connections</a> page, and request deletion of your data via the support email shown on the Google consent screen.</li>
+      </ul>
+    </section>
+  </article>
+
+  <footer><a href="/">Tempus に戻る</a></footer>
+</main>
+</body>
+</html>

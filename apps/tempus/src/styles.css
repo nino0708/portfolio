@@ -342,6 +342,8 @@ a.btn { display: inline-block; text-decoration: none; }
 }
 .signin p { color: var(--on-surface-variant); font-size: 14px; margin: 0 0 24px; }
 .signin .btn { padding: 11px 22px; font-size: 14px; }
+.signin .signin-links { margin: 20px 0 0; font-size: 12px; }
+.signin-links a { color: var(--on-surface-variant); }
 
 /* 時間割の日付送り */
 .day-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
