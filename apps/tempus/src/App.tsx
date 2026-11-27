@@ -435,7 +435,16 @@ export default function App() {
       setClips((prev) => prev.map((c) => (c.id === clip.id ? { ...c, postedAt } : c)));
     } catch (e) {
       setNotice(`投稿状態の保存に失敗した: ${e instanceof Error ? e.message : String(e)}`);
+      return;
     }
+    // 投稿したらそのタスクの仕事は終わり。同じタスクに投稿文が複数ある時は、全部投稿してから完了にする
+    if (!posted || clip.kind !== 'x_post' || !clip.taskId) return;
+    const task = [...openTasks, ...dayTasks].find((t) => t.id === clip.taskId && t.status !== 'done');
+    if (!task) return;
+    const rest = clips.filter((c) => c.taskId === task.id && c.kind === 'x_post' && c.id !== clip.id && !c.postedAt);
+    if (rest.length > 0) return;
+    await handleFinish(task);
+    setNotice(`「${task.title}」を完了にした`);
   };
 
   // 計算だけで出す見立て。API を叩かないので何度描き直してもタダ。

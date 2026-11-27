@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipPostText, xIntentUrl, xPostTarget } from './xPost';
+import { clipPostText, notesDuplicateClip } from './xPost';
 
 describe('clipPostText', () => {
   it('URLが本文に無ければ末尾に足す', () => {
@@ -13,25 +13,16 @@ describe('clipPostText', () => {
   });
 });
 
-describe('xIntentUrl', () => {
-  it('本文をエンコードして投稿画面のURLにする', () => {
-    const u = xIntentUrl({ text: '東京の建築 #BuiltJapan & more', url: 'https://builtjapan.com/a?b=1' });
-    expect(u.startsWith('https://x.com/intent/post?text=')).toBe(true);
-    expect(decodeURIComponent(u.split('text=')[1])).toBe('東京の建築 #BuiltJapan & more\nhttps://builtjapan.com/a?b=1');
+describe('notesDuplicateClip', () => {
+  const clip = { text: '霞が関ビル\nhttps://builtjapan.com/en/buildings/x/', url: 'https://builtjapan.com/en/buildings/x/' };
+  it('メモが文案と同じ文面なら重複', () => {
+    expect(notesDuplicateClip('霞が関ビル\nhttps://builtjapan.com/en/buildings/x/\n', [clip])).toBe(true);
   });
-});
-
-describe('xPostTarget', () => {
-  it('builtjapan.com のリンクがあっても X アプリ（Built Japan）', () => {
-    const t = xPostTarget({ text: '虎ノ門の塔', url: 'https://builtjapan.com/buildings/x/' });
-    expect(t.href.startsWith('twitter://post?message=')).toBe(true);
-    expect(decodeURIComponent(t.href.split('message=')[1])).toBe('虎ノ門の塔\nhttps://builtjapan.com/buildings/x/');
-    expect(t.label).toContain('Built Japan');
+  it('URLを足した貼る文字列と同じでも重複', () => {
+    expect(notesDuplicateClip('新着\nhttps://a.jp/x', [{ text: '新着', url: 'https://a.jp/x' }])).toBe(true);
   });
-  it('それ以外は X アプリ（Friday商事）', () => {
-    const t = xPostTarget({ text: '加湿器 ¥3,999 https://hb.afl.rakuten.co.jp/x #PR', url: null });
-    expect(t.href.startsWith('twitter://post?message=')).toBe(true);
-    expect(decodeURIComponent(t.href.split('message=')[1])).toBe('加湿器 ¥3,999 https://hb.afl.rakuten.co.jp/x #PR');
-    expect(t.label).toContain('Friday');
+  it('違う文面や空のメモは重複ではない', () => {
+    expect(notesDuplicateClip('記事の写真を確認する', [clip])).toBe(false);
+    expect(notesDuplicateClip(null, [clip])).toBe(false);
   });
 });

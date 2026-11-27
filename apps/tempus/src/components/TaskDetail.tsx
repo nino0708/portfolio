@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fmtTime } from '../lib/dates';
 import type { ChecklistItem, Clip, Task } from '../types/domain';
-import { clipPostText, xPostTarget } from '../lib/xPost';
+import { clipPostText, notesDuplicateClip } from '../lib/xPost';
 
 const SOURCE_LABEL: Record<Task['source'], string> = {
   app: 'アプリ', line: 'LINE', shortcut: 'ショートカット',
@@ -28,7 +28,9 @@ export function TaskDetail({
   /** 着手可能日・期限日を変えた時に呼ぶ。空欄に戻すとその項目はnullになる */
   onChangeWindow: (task: Task, windowStart: string | null, dueDate: string | null) => void;
 }) {
-  const empty = !task.notes && checklist.length === 0 && clips.length === 0;
+  // メモが投稿文と同じ文面なら、下の文案と同じものが2回並ぶだけなので出さない
+  const showNotes = !!task.notes && !notesDuplicateClip(task.notes, clips);
+  const empty = !showNotes && checklist.length === 0 && clips.length === 0;
   const dueDate = task.dueAt ? task.dueAt.slice(0, 10) : null;
   const overdue = dueDate !== null && dueDate < today && task.status !== 'done';
 
@@ -61,7 +63,7 @@ export function TaskDetail({
         </div>
       </div>
 
-      {task.notes && (
+      {showNotes && (
         <div className="detail-block">
           <div className="detail-label">メモ</div>
           <div className="detail-text">{task.notes}</div>
@@ -133,22 +135,12 @@ export function ClipBlock({
         <a className="detail-url" href={clip.url} target="_blank" rel="noreferrer">{clip.url}</a>
       )}
       <div className="row" style={{ marginTop: 8 }}>
-        {/* コピー→Xを開く→貼る を1タップに。投稿アカウントは開く場所で分ける（lib/xPost.ts） */}
-        {isPost && (() => {
-          const t = xPostTarget(clip);
-          return (
-            // アプリ用の twitter:// は新しいタブだと開けないことがあるので、https の時だけ別タブにする
-            <a className="btn filled" href={t.href}
-              {...(t.href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : {})}>
-              {t.label}
-            </a>
-          );
-        })()}
         <button className="btn tonal" onClick={() => void copy()}>
           {copied ? 'コピーした' : '本文をコピー'}
         </button>
         {isPost && (
-          <button className="btn" onClick={() => onMarkPosted(clip, !clip.postedAt)}>
+          // タスクに付いた投稿文では、押すとタスクも完了になる（App.tsx の markPosted）
+          <button className={`btn ${clip.postedAt ? '' : 'filled'}`} onClick={() => onMarkPosted(clip, !clip.postedAt)}>
             {clip.postedAt ? '投稿済みを取り消す' : '投稿した'}
           </button>
         )}
