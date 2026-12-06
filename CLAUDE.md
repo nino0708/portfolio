@@ -10,6 +10,7 @@
 - `infra/contact-form/` — AWS 問い合わせフォームの Terraform（リソースは削除済み）。`HTMLfiles/` は GitHub Pages 公開用なので動かさない
 - `docs/` — `routines.md`（Friday商事・Built Japan のルーティン一覧）・`friday-persona.md`・`archive/`
 - ブログ（Built Japan）は別リポジトリ `nino0708/blog`
+- `ai_moviemake/` — 動画編集の道具（whisper.cpp 文字起こし→テロップ焼き付け・Remotion・HyperFrames）。使い方は `ai_moviemake/README.md`。モデルとフォントは git 外で、`setup.sh` で取り直す
 
 ## 作業ルール
 
@@ -28,3 +29,4 @@
 - 2026-09-25: Tempus の plan-review に一度 API キーを設定したが外した（Tempus は AI を呼ばない方針）
 - 2026-09-25: app-glow-up-weekly の残 PR #12〜#14 をマージし、関連コマンド・定期作業を削除
 - 2026-09-25: トークン節約のため構成を再編（`claude code/` を廃止して平らに、AWS Summit 資料と Claude Code 公式ドキュメントの写しを削除、Terraform を `infra/` へ、会計アプリの app.py/app.js を分割）
+- 2026-12-06: `ai_moviemake/` に動画編集環境を構築。Remotion は個人利用（無料枠）の前提で導入。HyperFrames は利用状況の送信が既定で有効（止めるかは本人判断、未変更）

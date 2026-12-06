@@ -1,0 +1,11 @@
+# 大きいファイルと作った動画は git に入れない（models/ と fonts/ は ./setup.sh で取り直せる）
+models/
+fonts/*.otf
+hyperframes/renders/
+hyperframes/.hyperframes/
+*.mp4
+*.mov
+*.wav
+*.aiff
+*.m4a
+*.mp3

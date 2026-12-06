@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #f7f8fa;
+        --ink: #1f2937;
+        --accent: #2563eb;
+        --font-display: "Noto Sans JP", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        font-family: var(--font-display);
+        color: var(--ink);
+      }
+      #title {
+        position: absolute;
+        top: 90px;
+        width: 100%;
+        text-align: center;
+        font-size: 84px;
+        font-weight: 900;
+      }
+      /* 棒グラフの置き場所: 4本を横に並べ、下端をそろえる */
+      #chart {
+        position: absolute;
+        left: 360px;
+        top: 260px;
+        width: 1200px;
+        height: 700px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .col {
+        width: 200px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+      }
+      .value { font-size: 56px; font-weight: 900; margin-bottom: 12px; }
+      .bar {
+        width: 100%;
+        background: var(--accent);
+        border-radius: 12px 12px 0 0;
+        transform-origin: bottom; /* 下から上へ伸ばす */
+      }
+      .label { font-size: 48px; font-weight: 700; margin-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
+      <h1 id="title" class="clip" data-start="0" data-duration="6" data-track-index="0">月ごとの再生回数</h1>
+
+      <!-- 棒の高さ(px) = 数値 x 1.6 。最大340で544px -->
+      <div id="chart">
+        <div class="col"><div class="value">120</div><div class="bar" style="height:192px"></div><div class="label">1月</div></div>
+        <div class="col"><div class="value">180</div><div class="bar" style="height:288px"></div><div class="label">2月</div></div>
+        <div class="col"><div class="value">260</div><div class="bar" style="height:416px"></div><div class="label">3月</div></div>
+        <div class="col"><div class="value">340</div><div class="bar" style="height:544px"></div><div class="label">4月</div></div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // 0.0秒: タイトルがふわっと表示
+      tl.fromTo("#title", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0);
+
+      // ラベルは最初から見せ、数値は棒が伸びるのに合わせて表示
+      tl.set(".label", { opacity: 1 }, 0);
+      tl.set(".value", { opacity: 0 }, 0);
+      tl.set(".bar", { scaleY: 0 }, 0);
+
+      // 1.0秒から0.7秒おきに1本ずつ伸ばす
+      document.querySelectorAll(".col").forEach((col, i) => {
+        const t = 1.0 + i * 0.7;
+        tl.to(col.querySelector(".bar"), { scaleY: 1, duration: 0.7, ease: "power3.out" }, t);
+        tl.to(col.querySelector(".value"), { opacity: 1, duration: 0.4 }, t + 0.4);
+      });
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
