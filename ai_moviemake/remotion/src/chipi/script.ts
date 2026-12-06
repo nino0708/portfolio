@@ -15,7 +15,8 @@ export const SCENES: Scene[] = [
     id: "op",
     visual: "title",
     lines: [
-      { id: "op1", text: "どうも、ちぴです！" },
+      // ひらがなの「ちぴ」は「チ／ピ」と分かれて読まれるので、読みはカタカナにする
+      { id: "op1", text: "どうも、ちぴです！", yomi: "どうも、チピです！" },
       { id: "op2", text: "今日は、明日だれかに\n話したくなる雑学を、3つ紹介します！", tsukkomi: "話す相手、いる？" },
     ],
   },
@@ -59,7 +60,7 @@ export const SCENES: Scene[] = [
     id: "ed",
     visual: "ending",
     lines: [
-      { id: "ed1", text: "以上、ちぴチャンネルでした！" },
+      { id: "ed1", text: "以上、ちぴチャンネルでした！", yomi: "以上、チピチャンネルでした！" },
       { id: "ed2", text: "チャンネル登録、\nよろしくお願いします！", tsukkomi: "してあげてください（切実）" },
     ],
   },
