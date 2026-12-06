@@ -1,6 +1,8 @@
 # 大きいファイルと作った動画は git に入れない（models/ と fonts/ は ./setup.sh で取り直せる）
 models/
 fonts/*.otf
+tools/
+remotion/public/chipi/
 hyperframes/renders/
 hyperframes/.hyperframes/
 *.mp4
