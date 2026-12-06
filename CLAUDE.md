@@ -29,4 +29,4 @@
 - 2026-09-25: Tempus の plan-review に一度 API キーを設定したが外した（Tempus は AI を呼ばない方針）
 - 2026-09-25: app-glow-up-weekly の残 PR #12〜#14 をマージし、関連コマンド・定期作業を削除
 - 2026-09-25: トークン節約のため構成を再編（`claude code/` を廃止して平らに、AWS Summit 資料と Claude Code 公式ドキュメントの写しを削除、Terraform を `infra/` へ、会計アプリの app.py/app.js を分割）
-- 2026-12-06: `ai_moviemake/` に動画編集環境を構築。Remotion は個人利用（無料枠）の前提で導入。HyperFrames は利用状況の送信が既定で有効（止めるかは本人判断、未変更）
+- 2026-12-06: `ai_moviemake/` に動画編集環境を構築。Remotion は個人利用（無料枠）の前提で導入。HyperFrames の利用状況の送信は本人の指示で停止済み（`telemetry disable`）

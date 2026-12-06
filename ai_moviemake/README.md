@@ -53,7 +53,7 @@ npm run render    # renders/ に動画ファイルを書き出す
 ```
 
 - お手本は `index.html`（日本語の棒グラフ）。無料（Apache 2.0）で、人数による料金はない
-- 使い方の情報を HeyGen 社に送る設定が最初から有効になっている。止めたいときは `npx hyperframes telemetry disable`
+- 使い方の情報を HeyGen 社に送る設定は止めてある（2026-12-06）。状態は `npx hyperframes telemetry status` で見られる
 
 ## 別の Mac で使う・作り直す
 
