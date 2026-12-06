@@ -3,17 +3,28 @@
 // 確認用に、全セリフをつないだ samples/ちぴ役_全セリフ.wav も作る
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { CHIPI_SPEAKER_ID, SCENES, SPEED_SCALE, type Line } from "../src/chipi/script.ts";
-import type { Durations } from "../src/chipi/timeline.ts";
+import { dirname, join } from "node:path";
+import { CHIPI_SPEAKER_ID, SCENES, SPEED_SCALE, voiceText } from "../src/chipi/script.ts";
+import type { Timings } from "../src/chipi/timeline.ts";
 import { synthesize } from "./voicevox.ts";
 
 const VOICE_DIR = join(import.meta.dirname, "../public/chipi/voice");
 const TIMINGS = join(import.meta.dirname, "../public/chipi/timings.json");
 const REVIEW = join(import.meta.dirname, "../../samples/ちぴ役_全セリフ.wav");
 
-export function voiceText(line: Line): string {
-  return line.yomi ?? line.text.replace(/\n/g, "");
+export { voiceText };
+
+// 聞き比べやすいよう、セリフの間に0.4秒の無音を入れて1本につなぐ
+export function joinForReview(files: string[], out: string): void {
+  mkdirSync(dirname(out), { recursive: true });
+  const pads = files.map((_, i) => `[${i}]apad=pad_dur=0.4[a${i}]`).join(";");
+  const joins = files.map((_, i) => `[a${i}]`).join("");
+  execFileSync("ffmpeg", [
+    "-hide_banner", "-loglevel", "error", "-y",
+    ...files.flatMap((f) => ["-i", f]),
+    "-filter_complex", `${pads};${joins}concat=n=${files.length}:v=0:a=1`,
+    out,
+  ]);
 }
 
 // wav の中の「fmt 」と「data」の情報から長さ（秒）を出す
@@ -32,26 +43,17 @@ export function wavDurationSec(wav: Uint8Array): number {
 
 if (import.meta.main) {
   mkdirSync(VOICE_DIR, { recursive: true });
-  const durations: Durations = {};
+  const timings: Timings = {};
   const files: string[] = [];
   for (const line of SCENES.flatMap((s) => s.lines)) {
     const wav = await synthesize(voiceText(line), CHIPI_SPEAKER_ID, SPEED_SCALE);
     const file = join(VOICE_DIR, `${line.id}.wav`);
     writeFileSync(file, wav);
     files.push(file);
-    durations[line.id] = wavDurationSec(wav);
-    console.log(`${line.id}\t${durations[line.id].toFixed(2)}秒\t${voiceText(line)}`);
+    timings[line.id] = { sec: wavDurationSec(wav), voice: voiceText(line) };
+    console.log(`${line.id}\t${timings[line.id].sec.toFixed(2)}秒\t${voiceText(line)}`);
   }
-  writeFileSync(TIMINGS, JSON.stringify(durations, null, 2) + "\n");
-
-  // 聞き比べやすいよう、セリフの間に0.4秒の無音を入れてつなぐ
-  const pads = files.map((_, i) => `[${i}]apad=pad_dur=0.4[a${i}]`).join(";");
-  const joins = files.map((_, i) => `[a${i}]`).join("");
-  execFileSync("ffmpeg", [
-    "-hide_banner", "-loglevel", "error", "-y",
-    ...files.flatMap((f) => ["-i", f]),
-    "-filter_complex", `${pads};${joins}concat=n=${files.length}:v=0:a=1`,
-    REVIEW,
-  ]);
+  writeFileSync(TIMINGS, JSON.stringify(timings, null, 2) + "\n");
+  joinForReview(files, REVIEW);
   console.log(`確認用: ${REVIEW}`);
 }

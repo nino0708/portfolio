@@ -1,7 +1,9 @@
 // 台本と声の長さから、見出し・セリフ・ツッコミを出すフレームを決める（Remotion を import しない純粋な計算）
-import type { Line, Scene } from "./script.ts";
+import { voiceText, type Line, type Scene } from "./script.ts";
 
 export type Durations = Record<string, number>; // line id → 声の長さ（秒）
+// make-voices.ts が書く timings.json の中身。声を作ったときの文も残し、台本だけ直されたのに気づけるようにする
+export type Timings = Record<string, { sec: number; voice: string }>;
 export type TimedLine = Line & {
   from: number;
   durationInFrames: number;
@@ -15,6 +17,19 @@ export const GAP_SEC = 0.25;
 export const TSUKKOMI_DELAY_SEC = 0.2;
 export const TSUKKOMI_SEC = 1.6;
 export const TAIL_SEC = 1.0;
+
+export function checkedDurations(scenes: Scene[], timings: Timings): Durations {
+  const durations: Durations = {};
+  for (const line of scenes.flatMap((s) => s.lines)) {
+    const t = timings[line.id];
+    if (!t) throw new Error(`セリフ ${line.id} の声がありません（make-voices.ts を実行してください）`);
+    if (t.voice !== voiceText(line)) {
+      throw new Error(`セリフ ${line.id} が声を作ったあとに書き換えられています（make-voices.ts を実行してください）`);
+    }
+    durations[line.id] = t.sec;
+  }
+  return durations;
+}
 
 // 0.2 * 30 が 6.000000000000001 になるような小数の誤差で1フレーム増えないようにする
 const frames = (sec: number, fps: number) => Math.ceil(sec * fps - 1e-6);

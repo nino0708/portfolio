@@ -61,7 +61,7 @@ npx remotion render ChipiZatsugaku ../samples/raw.mp4   # 3. 書き出す（remo
 ```
 
 ```bash
-ffmpeg -i ../samples/raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k "../完成/ちぴチャンネル_雑学お試し.mp4"   # 4. 音量を YouTube の目安にそろえる
+mkdir -p ../完成 && ffmpeg -i ../samples/raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k "../完成/ちぴチャンネル_雑学お試し.mp4"   # 4. 音量を YouTube の目安にそろえる
 ```
 
 - git に入っていない素材: VOICEVOX エンジン（`tools/`）、声（make-voices で作り直せる）、効果音・BGM（`public/chipi/sfx`・`bgm`。出典とダウンロード先は `src/chipi/sounds.ts`）

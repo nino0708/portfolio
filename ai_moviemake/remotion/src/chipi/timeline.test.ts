@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SCENES } from "./script.ts";
-import { buildTimeline, type Durations } from "./timeline.ts";
+import { SCENES, voiceText } from "./script.ts";
+import { buildTimeline, checkedDurations, type Durations, type Timings } from "./timeline.ts";
 
 const FPS = 30;
 const allLines = SCENES.flatMap((s) => s.lines);
@@ -60,4 +60,20 @@ test("動画の長さは最後の場面の終わり", () => {
 test("長さが無いセリフはエラー", () => {
   const { qr2: _drop, ...missing } = twoSec;
   assert.throws(() => buildTimeline(SCENES, missing, FPS), /qr2/);
+});
+
+const voiced: Timings = Object.fromEntries(allLines.map((l) => [l.id, { sec: 2.0, voice: voiceText(l) }]));
+
+test("声の記録が台本と合っていれば、その長さを使う", () => {
+  assert.deepEqual(checkedDurations(SCENES, voiced), twoSec);
+});
+
+test("台本のセリフを直したのに声を作り直していないと、止まって知らせる", () => {
+  const edited = SCENES.map((s) => ({ ...s, lines: s.lines.map((l) => (l.id === "qr1" ? { ...l, text: "QRコードは、\n日本で生まれました" } : l)) }));
+  assert.throws(() => checkedDurations(edited, voiced), /qr1.*make-voices\.ts/);
+});
+
+test("声の記録が無いセリフがあると、止まって知らせる", () => {
+  const { op1: _, ...missing } = voiced;
+  assert.throws(() => checkedDurations(SCENES, missing), /op1.*make-voices\.ts/);
 });

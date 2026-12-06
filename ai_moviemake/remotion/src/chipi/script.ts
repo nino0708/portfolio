@@ -19,6 +19,11 @@ export type Line = {
   reveal?: boolean;
 };
 export type Visual = "title" | "giraffe" | "panda" | "qr" | "ending";
+
+// 声に読ませる文（yomi があればそれ、無ければテロップの文から改行を抜いたもの）
+export function voiceText(line: Line): string {
+  return line.yomi ?? line.text.replace(/\n/g, "");
+}
 export type Scene = { id: string; heading?: string; visual: Visual; lines: Line[] };
 
 // ずんだもん（ノーマル）。規約: 概要欄などに「VOICEVOX:ずんだもん」と書く

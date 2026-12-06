@@ -9,7 +9,7 @@ import { ChannelLogo } from "./Logo";
 import { SCENES, type Face, type Visual } from "./script.ts";
 import { BGM_VOLUME, SOUNDS } from "./sounds.ts";
 import { NoteTelop, SerifuTelop, TsukkomiTelop } from "./telop";
-import { buildTimeline, type Durations, type TimedScene } from "./timeline.ts";
+import { buildTimeline, checkedDurations, type Durations, type TimedScene, type Timings } from "./timeline.ts";
 import { SceneVisual } from "./Visuals";
 
 export const CHIPI_FPS = 30;
@@ -118,6 +118,6 @@ export const ChipiZatsugaku: React.FC<ChipiProps> = ({ durations }) => {
 export const calculateChipiMetadata: CalculateMetadataFunction<ChipiProps> = async () => {
   const res = await fetch(staticFile("chipi/timings.json"));
   if (!res.ok) throw new Error("public/chipi/timings.json がありません（make-voices.ts を実行してください）");
-  const durations: Durations = await res.json();
+  const durations = checkedDurations(SCENES, (await res.json()) as Timings);
   return { durationInFrames: buildTimeline(SCENES, durations, CHIPI_FPS).totalFrames, props: { durations } };
 };

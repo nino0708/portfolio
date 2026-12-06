@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { voiceText, wavDurationSec } from "./make-voices.ts";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { joinForReview, voiceText, wavDurationSec } from "./make-voices.ts";
 
 // 24000Hz・16bit・モノラルで dataBytes バイトの音声データを持つ wav を作る
 function wav(dataBytes: number): Uint8Array {
@@ -32,4 +35,13 @@ test("声には読み（yomi）があればそれを使う", () => {
 
 test("読みが無ければテロップの文から改行を除いて読む", () => {
   assert.equal(voiceText({ id: "x", text: "キリンの首の骨って、\n何個あると思いますか？" }), "キリンの首の骨って、何個あると思いますか？");
+});
+
+test("確認用のつなぎ wav は、出力先のフォルダが無くても作れる（git に入らない samples/ が無い Mac）", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "chipi-"));
+  const files = [join(tmp, "a.wav"), join(tmp, "b.wav")];
+  for (const f of files) writeFileSync(f, wav(4800));
+  const out = join(tmp, "まだ無い", "全セリフ.wav");
+  joinForReview(files, out);
+  assert.ok(existsSync(out));
 });
