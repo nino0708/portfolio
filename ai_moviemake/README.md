@@ -44,6 +44,31 @@ npx remotion render HelloWorld out/video.mp4      # 動画ファイルに書き�
 - 日本語フォントは `src/fonts.ts` の `japaneseFont` を `fontFamily` に指定すれば使える
 - 料金: 個人・社員3人以下の会社・非営利なら無料。社員4人以上の会社の仕事で使うなら有料ライセンスが必要（[料金表](https://www.remotion.dev/docs/license/pricing)）
 
+### ちぴチャンネルの雑学動画（お試し版）
+
+台本・表情・ツッコミは `remotion/src/chipi/script.ts` だけ直せばよい。作り直す手順:
+
+```bash
+cd tools/macos-arm64 && ./run --host 127.0.0.1 --port 50021   # 1. VOICEVOX エンジンを起動（別のタブで動かしたまま）
+```
+
+```bash
+cd remotion && node scripts/make-voices.ts   # 2. ずんだもんの声と長さ（public/chipi/）を作る
+```
+
+```bash
+npx remotion render ChipiZatsugaku ../samples/raw.mp4   # 3. 書き出す（remotion フォルダで）
+```
+
+```bash
+ffmpeg -i ../samples/raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k "../完成/ちぴチャンネル_雑学お試し.mp4"   # 4. 音量を YouTube の目安にそろえる
+```
+
+- git に入っていない素材: VOICEVOX エンジン（`tools/`）、声（make-voices で作り直せる）、効果音・BGM（`public/chipi/sfx`・`bgm`。出典とダウンロード先は `src/chipi/sounds.ts`）
+- ちぴの絵は `public/chara/chipi/`。新しい表情シートにしたら `python3 scripts/chara_cut.py <シート> remotion/public/chara/chipi wave wink …`（名前は `script.ts` の `FACES` の順）
+- 概要欄に載せるクレジットは `完成/概要欄クレジット.txt`（「VOICEVOX:ずんだもん」は必須）
+- 個人情報（名前・住所、AWS のアカウント ID・メール・アクセスキー・請求情報など）は、声はピー音、画面はモザイクで必ず隠す
+
 ## 3. HyperFrames（図解・グラフ）
 
 ```bash

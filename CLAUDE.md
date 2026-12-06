@@ -30,3 +30,4 @@
 - 2026-09-25: app-glow-up-weekly の残 PR #12〜#14 をマージし、関連コマンド・定期作業を削除
 - 2026-09-25: トークン節約のため構成を再編（`claude code/` を廃止して平らに、AWS Summit 資料と Claude Code 公式ドキュメントの写しを削除、Terraform を `infra/` へ、会計アプリの app.py/app.js を分割）
 - 2026-12-06: `ai_moviemake/` に動画編集環境を構築。Remotion は個人利用（無料枠）の前提で導入。HyperFrames の利用状況の送信は本人の指示で停止済み（`telemetry disable`）
+- 2026-12-07: ちぴチャンネル（YouTube）のお試し雑学動画を Remotion で作成（`ai_moviemake/remotion/src/chipi/`）。キャラ名は ちぴ / chipi、絵は本人の表情シート。個人情報はピー・モザイクで隠す方針
