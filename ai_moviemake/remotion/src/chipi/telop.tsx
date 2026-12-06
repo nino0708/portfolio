@@ -9,7 +9,7 @@ export const NAVY = "#10264A";
 
 // 二重ぶちの文字。HTML の文字のふち（-webkit-text-stroke）は角がトゲトゲになるので、
 // 角を丸くできる SVG で「外側のふち」と「内側のふち＋文字」を2枚重ねて描く
-const Outlined: React.FC<{
+export const Outlined: React.FC<{
   text: string;
   fontSize: number;
   fill: string;
@@ -60,7 +60,8 @@ export const SerifuTelop: React.FC<{ text: string }> = ({ text }) => (
   </div>
 );
 
-// ツッコミ: 右寄りに少し傾けて出し、出た瞬間にポンと大きくなって0.3秒ほど揺れる
+// ツッコミ: 右上寄りに少し傾けて出し、出た瞬間にポンと大きくなって0.3秒ほど揺れる
+// （真ん中の高さだと図やタイトルに重なって読めなくなるので、図の上の帯に出す）
 export const TsukkomiTelop: React.FC<{ text: string }> = ({ text }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -72,7 +73,7 @@ export const TsukkomiTelop: React.FC<{ text: string }> = ({ text }) => {
       style={{
         position: "absolute",
         right: 100,
-        top: 290,
+        top: 96,
         width: 1100,
         transform: `rotate(${-5 + shake}deg) scale(${interpolate(pop, [0, 1], [0.3, 1])})`,
         transformOrigin: "right center",

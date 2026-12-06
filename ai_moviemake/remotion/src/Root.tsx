@@ -1,4 +1,5 @@
 import { Composition, Folder } from "remotion";
+import { calculateChipiMetadata, CHIPI_FPS, ChipiZatsugaku } from "./chipi/ChipiZatsugaku";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -8,6 +9,17 @@ import { Title } from "./HelloWorld/Title";
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        // ちぴチャンネルのお試し雑学動画。長さは声の長さから calculateMetadata で決まる
+        id="ChipiZatsugaku"
+        component={ChipiZatsugaku}
+        durationInFrames={1}
+        fps={CHIPI_FPS}
+        width={1920}
+        height={1080}
+        defaultProps={{ durations: {} }}
+        calculateMetadata={calculateChipiMetadata}
+      />
       <Folder name="Elements">
         <Composition
           id="Logo"

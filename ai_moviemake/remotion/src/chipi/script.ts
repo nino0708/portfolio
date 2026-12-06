@@ -2,7 +2,8 @@
 // text の \n はテロップの改行。声の読みを変えたいときは yomi に書く（画面には出ない）。
 // このファイルは node のスクリプトからも読むので、Remotion を import しない。
 
-export type Line = { id: string; text: string; yomi?: string; tsukkomi?: string; note?: string };
+// reveal: このセリフの頭で図の答えを出し、驚きの効果音を鳴らす
+export type Line = { id: string; text: string; yomi?: string; tsukkomi?: string; note?: string; reveal?: boolean };
 export type Visual = "title" | "giraffe" | "panda" | "qr" | "ending";
 export type Scene = { id: string; heading?: string; visual: Visual; lines: Line[] };
 
@@ -26,7 +27,7 @@ export const SCENES: Scene[] = [
     visual: "giraffe",
     lines: [
       { id: "giraffe1", text: "キリンの首の骨って、\n何個あると思いますか？" },
-      { id: "giraffe2", text: "正解は、人間と同じ7個！" },
+      { id: "giraffe2", text: "正解は、人間と同じ7個！", reveal: true },
       { id: "giraffe3", text: "1個1個が、とっても長いんです", tsukkomi: "ちぴの話も1個1個が長い" },
     ],
   },
