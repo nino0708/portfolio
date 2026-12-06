@@ -1,5 +1,6 @@
 // タイムラインから「いつ何の効果音を鳴らすか」「いつ口を動かすか」「テロップをいつまで出すか」を決める
 // （Remotion を import しない純粋な計算。テストは cues.test.ts）
+import type { Face } from "./script.ts";
 import type { TimedLine, TimedScene } from "./timeline.ts";
 
 export type Cue = { frame: number; sound: "heading" | "tsukkomi" | "odoroki" | "ochi" };
@@ -34,4 +35,17 @@ export function telopSpans(scene: TimedScene): { line: TimedLine; from: number; 
     const until = scene.lines[i + 1]?.from ?? sceneEnd;
     return { line, from: line.from, durationInFrames: until - line.from };
   });
+}
+
+// いまの表情と、その表情になったフレーム。セリフの頭で face に、reaction 付きのツッコミの頭で reaction に変わる
+export function faceAt(scenes: TimedScene[], frame: number): { face: Face; since: number } {
+  const lines = scenes.flatMap((s) => s.lines);
+  let current = { face: lines[0]?.face ?? "love", since: 0 };
+  for (const line of lines) {
+    if (line.from <= frame) current = { face: line.face ?? current.face, since: line.from };
+    if (line.reaction && line.tsukkomiFrom !== undefined && line.tsukkomiFrom <= frame) {
+      current = { face: line.reaction, since: line.tsukkomiFrom };
+    }
+  }
+  return current;
 }

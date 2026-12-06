@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Scene } from "./script.ts";
 import { buildTimeline } from "./timeline.ts";
-import { isTalking, soundCues, telopSpans } from "./cues.ts";
+import { faceAt, isTalking, soundCues, telopSpans } from "./cues.ts";
 
 const FPS = 30;
 const scenes: Scene[] = [
@@ -80,4 +80,38 @@ test("場面の最後のセリフのテロップは、ツッコミが終わっ�
   const scene = tl.scenes[1];
   const last = telopSpans(scene).at(-1)!;
   assert.equal(last.from + last.durationInFrames, scene.from + scene.durationInFrames);
+});
+
+const faceScenes: Scene[] = [
+  {
+    id: "f",
+    visual: "title",
+    lines: [
+      { id: "f1", text: "あ", face: "wave", tsukkomi: "つ", reaction: "cry" },
+      { id: "f2", text: "い", face: "think", tsukkomi: "つ" },
+    ],
+  },
+  { id: "g", heading: "見出し", visual: "giraffe", lines: [{ id: "g1", text: "う", face: "surprise" }] },
+];
+const ftl = buildTimeline(faceScenes, { f1: 1, f2: 1, g1: 1 }, FPS);
+const fl = (id: string) => ftl.scenes.flatMap((s) => s.lines).find((l) => l.id === id)!;
+
+test("セリフが始まるとそのセリフの表情になる", () => {
+  assert.deepEqual(faceAt(ftl.scenes, 0), { face: "wave", since: 0 });
+  assert.deepEqual(faceAt(ftl.scenes, fl("f2").from + 3), { face: "think", since: fl("f2").from });
+});
+
+test("ツッコミが入ると reaction の表情になり、次のセリフまでそのまま", () => {
+  const t = fl("f1").tsukkomiFrom!;
+  assert.deepEqual(faceAt(ftl.scenes, t), { face: "cry", since: t });
+  assert.deepEqual(faceAt(ftl.scenes, fl("f2").from - 1), { face: "cry", since: t });
+});
+
+test("reaction の無いツッコミでは表情は変わらない", () => {
+  assert.deepEqual(faceAt(ftl.scenes, fl("f2").tsukkomiFrom! + 2), { face: "think", since: fl("f2").from });
+});
+
+test("見出しの間は前の表情のまま", () => {
+  assert.deepEqual(faceAt(ftl.scenes, ftl.scenes[1].headingFrom!), { face: "think", since: fl("f2").from });
+  assert.deepEqual(faceAt(ftl.scenes, fl("g1").from), { face: "surprise", since: fl("g1").from });
 });

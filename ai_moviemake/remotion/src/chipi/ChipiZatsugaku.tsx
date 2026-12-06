@@ -3,10 +3,10 @@ import type React from "react";
 import { useMemo } from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, type CalculateMetadataFunction } from "remotion";
 import { ChipiAvatar } from "./Avatar";
-import { isTalking, soundCues, telopSpans, type Cue } from "./cues.ts";
+import { faceAt, isTalking, soundCues, telopSpans, type Cue } from "./cues.ts";
 import { HeadingCard, SceneLabel } from "./Heading";
 import { ChannelLogo } from "./Logo";
-import { SCENES, type Visual } from "./script.ts";
+import { SCENES, type Face, type Visual } from "./script.ts";
 import { BGM_VOLUME, SOUNDS } from "./sounds.ts";
 import { NoteTelop, SerifuTelop, TsukkomiTelop } from "./telop";
 import { buildTimeline, type Durations, type TimedScene } from "./timeline.ts";
@@ -30,7 +30,7 @@ const BACKGROUND: Record<Visual, string> = {
   ending: "#E3F5FF",
 };
 
-const SceneView: React.FC<{ ts: TimedScene; talking: boolean }> = ({ ts, talking }) => {
+const SceneView: React.FC<{ ts: TimedScene; talking: boolean; face: Face; faceAge: number }> = ({ ts, talking, face, faceAge }) => {
   const frame = useCurrentFrame();
   const { scene } = ts;
   const at = (globalFrame: number) => globalFrame - ts.from;
@@ -53,7 +53,7 @@ const SceneView: React.FC<{ ts: TimedScene; talking: boolean }> = ({ ts, talking
           <SceneLabel text={scene.heading} />
         </Sequence>
       )}
-      <ChipiAvatar talking={talking} />
+      <ChipiAvatar talking={talking} face={face} faceAge={faceAge} />
       {telopSpans(ts).map(({ line, from, durationInFrames }) => (
         <Sequence key={line.id} from={at(from)} durationInFrames={durationInFrames} layout="none">
           <SerifuTelop text={line.text} />
@@ -82,11 +82,12 @@ export const ChipiZatsugaku: React.FC<ChipiProps> = ({ durations }) => {
   const { scenes, bgmEndFrame } = useMemo(() => buildTimeline(SCENES, durations, CHIPI_FPS), [durations]);
   const cues = useMemo(() => soundCues(scenes), [scenes]);
   const talking = isTalking(scenes, frame);
+  const { face, since } = faceAt(scenes, frame);
   return (
     <AbsoluteFill style={{ backgroundColor: "#FFFFFF" }}>
       {scenes.map((ts) => (
         <Sequence key={ts.scene.id} from={ts.from} durationInFrames={ts.durationInFrames}>
-          <SceneView ts={ts} talking={talking} />
+          <SceneView ts={ts} talking={talking} face={face} faceAge={frame - since} />
         </Sequence>
       ))}
       <ChannelLogo />

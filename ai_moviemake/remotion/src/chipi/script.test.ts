@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SCENES } from "./script.ts";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { FACES, SCENES } from "./script.ts";
 
 const lines = SCENES.flatMap((s) => s.lines);
 
@@ -25,4 +27,13 @@ test("line id は重複しない", () => {
 test("台本は5場面・14セリフ", () => {
   assert.equal(SCENES.length, 5);
   assert.equal(lines.length, 14);
+});
+
+test("どのセリフにも表情が付いていて、表情の画像が全部そろっている", () => {
+  const files = new Set(readdirSync(join(import.meta.dirname, "../../public/chara/chipi")));
+  for (const face of FACES) assert.ok(files.has(`${face}.png`), `${face}.png が無い`);
+  for (const line of lines) {
+    assert.ok(line.face && FACES.includes(line.face), `${line.id} に表情が無い`);
+    if (line.reaction) assert.ok(line.tsukkomi && FACES.includes(line.reaction), `${line.id} の reaction はツッコミのあるセリフだけ`);
+  }
 });
