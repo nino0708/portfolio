@@ -57,7 +57,7 @@
 
   <article>
     <h1>プライバシーポリシー</h1>
-    <p class="meta">制定日・最終更新日: 2026年11月28日</p>
+    <p class="meta">制定日・最終更新日: 2026年12月22日</p>
 
     <p>Tempus（以下「本アプリ」）は、予定の空き時間にやることを置くための個人用タスク管理アプリです。本アプリが扱う情報と、その使い方を次のとおり定めます。</p>
 
@@ -68,14 +68,15 @@
       <li><strong>Google の更新用トークン</strong>: ログインし直さなくても予定を取り込めるようにするためのものです。</li>
       <li><strong>利用者が入力した内容</strong>: タスク、メモ、手順、定常作業、投稿文案、時間割の日時など。</li>
       <li><strong>LINE 連携を使う場合</strong>: LINE のユーザーIDと、LINE から送ったメッセージの本文（タスクとして登録するため）。</li>
+      <li><strong>LINE から食事の写真を送った場合</strong>: 写真から読み取った料理名・量・栄養の目安と、送った日時。写真そのものは保存しません。</li>
     </ul>
 
     <h2>使い方</h2>
     <ul>
       <li>カレンダーの予定は、時間割とカレンダー表示に出して、空き時間にタスクを置く判断に使うためだけに使います。</li>
       <li>入力された内容は、本アプリの画面に表示するためだけに使います。</li>
-      <li>広告、販売、第三者への提供、利用者の行動の分析には使いません。</li>
-      <li>AI（機械学習モデル）への入力や学習には使いません。</li>
+      <li>広告、販売、次に挙げるもの以外の第三者への提供、利用者の行動の分析には使いません。</li>
+      <li>食事の写真と直近の食事の記録は、料理と栄養を読み取るために Anthropic の AI（Claude）に渡します。それ以外の情報（Google カレンダーの予定、タスク、メモなど）を AI に渡すことはありません。</li>
     </ul>
 
     <h2>保存場所と保存期間</h2>
@@ -106,7 +107,8 @@
       <h2>Summary in English</h2>
       <ul>
         <li>Tempus is a personal task manager. It reads your Google Calendar with read-only access (<code>calendar.readonly</code>) to show event titles and times next to your tasks. It never creates, edits, or deletes calendar events.</li>
-        <li>Data is stored in the app's database (Supabase) and used only to display it to you. It is not sold, shared with third parties, used for advertising, or used to train AI models.</li>
+        <li>Data is stored in the app's database (Supabase) and used only to display it to you. It is not sold, shared with third parties (except as described below), used for advertising, or used to train AI models.</li>
+        <li>If you send a meal photo via LINE, the photo and your recent meal records are passed to Anthropic's AI (Claude) to estimate the dishes and nutrition. The photo itself is not stored. No other data, including Google Calendar data, is passed to AI.</li>
         <li>Calendar events are kept only for the window from 2 days ago to 3 weeks ahead. The Google refresh token is handled server-side only.</li>
         <li>Tempus's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
         <li>You can revoke access at any time from your Google Account's <a href="https://myaccount.google.com/connections" rel="noopener">third-party connections</a> page, and request deletion of your data via the support email shown on the Google consent screen.</li>

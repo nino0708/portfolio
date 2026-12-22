@@ -222,5 +222,28 @@ check('line_webhook_events は authenticated から触れない', !sawLineTable)
   check('他人を持ち主にした検証ログは作れない', spoofed);
 }
 
+// --- 0022_meals.sql: 食事の記録（書き込みは service_role の Edge Function だけ） ---
+
+{
+  await db.query(`insert into public.meals
+    (owner_id, line_message_id, eaten_at, eaten_on, slot, status, kcal, token_hash, token_expires_at)
+    values ('${A}','line-1', now(), current_date, 'lunch', 'done', 500, 'hash', now())`);
+
+  const aSees = await as(A, `select kcal from public.meals`);
+  check('本人は自分の食事の記録を読める',
+    aSees.rows.length === 1 && Number(aSees.rows[0].kcal) === 500, JSON.stringify(aSees.rows));
+
+  const bSees = await as(B, `select id from public.meals`);
+  check('他人の食事の記録は読めない', bSees.rows.length === 0, JSON.stringify(bSees.rows));
+
+  const denied = async (run) => { try { await run(); return false; } catch { return true; } };
+  check('食事の記録の鍵は本人にも読めない',
+    await denied(() => as(A, `select token_hash from public.meals`)));
+  check('ブラウザから食事の記録を書き換えられない',
+    await denied(() => as(A, `update public.meals set kcal = 1`)));
+  check('未ログインでは食事の記録に触れない',
+    await denied(() => asAnon(`select id from public.meals`)));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

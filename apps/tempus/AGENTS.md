@@ -5,12 +5,13 @@
 - 仕様の正は `docs/SPEC.md`、型の正は `src/types/domain.ts`。セットアップ・デプロイ手順は `README.md`
 - 構成: 画面は Cloudflare Workers／DB と Edge Functions は Supabase（ref `nucqcatwhwdjsphetops`）／LINE 公式アカウントからも起票可
 - 開発: `npm run dev`・`npm test`・`npm run verify:db`（PGlite で migration と RLS を検証）・`npm run build`
-- Edge Functions（`supabase/functions/`）: `plan-review`（毎朝7時の見立て）・`calendar-sync`・`line-webhook`・`agent-ingest`（ルーティンからのタスク登録口）・`usage-guard`・共通は `_shared/`
+- Edge Functions（`supabase/functions/`）: `plan-review`（毎朝7時の見立て）・`calendar-sync`・`line-webhook`・`agent-ingest`（ルーティンからのタスク登録口）・`meal-ingest`（食事の写真の読み取り結果の受け口）・`usage-guard`・共通は `_shared/`
 - migration は `supabase/migrations/` の連番。`*.prod.sql` は本番専用（cron 等）
 
 ## 方針・注意
 
 - **Tempus は無料のタスク管理。AI（Claude API 等の従量課金）は呼ばない**。AI 連携を提案・追加しない。plan-review は `ANTHROPIC_API_KEY` を設定せず計算だけで見立てを作る（Claude 経路のコードは残っているが使わない）
+- 食事の記録（2026-12-22、本人の依頼）: LINE に写真を送ると claude.ai のルーティンが読み取り、`meals` に保存して LINE に結果を返す。Tempus から AI の API は呼ばず、プランの使用量で動く。設定とルーティンの指示文は `supabase/functions/meal-ingest/README.md`
 - 貼るだけの文案は `clips`。`kind` が `x_post`（投稿文）なら「本文をコピー」と「投稿した」ボタン。タスクに付いた投稿文で「投稿した」を押すとタスクも完了になる（そのタスクの投稿文が全部投稿済みになった時）。X を開くボタンは 2026-11-28 に廃止。メモが投稿文と同じ文面なら詳細ではメモを隠す（Built Japan は notes と clips に同じ文を入れて送るため。`src/lib/xPost.ts`）。`note`（参考メモ）はコピーのみ。agent-ingest は kind 省略時に送信元で決める（秘書 → note。`_shared/clipKind.ts`）。`clips[].taskDedupeKey` を task の `dedupeKey` と一致させないとタスクに紐付かない
 - Tempus はプッシュ通知しない。開いた時に見えるだけ
 - `supabase` CLI は Mac のターミナル.app から叩く（非TTYだとキーチェーン待ちで無言でハングする）。`wrangler` は非TTYでも通る

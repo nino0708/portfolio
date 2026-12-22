@@ -1,4 +1,5 @@
 // Tempus: LINEに一言送るとタスクが起票される Edge Function（Deno）。
+// 写真を送ると食事として記録し、読み取り役の Claude のルーティンを起動する（meal-ingest/README.md）。
 //
 // 起票の必須項目はタイトルのみ（docs/SPEC.md）。LINEの本文をそのままtitleにし、
 // project_id=NULL（受信箱）で投げ込む。estimate_min/importance/status等はDBのDEFAULTに任せる。
@@ -16,6 +17,7 @@
 // 絶対に使わない。reply APIの応答メッセージはLINEの無料枠カウント対象外。
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { eatenOn, mealSlot, randomToken, sha256Hex, SLOT_LABEL } from "../_shared/meal.ts";
 
 function requireEnv(name: string): string {
   const value = Deno.env.get(name);
@@ -35,6 +37,11 @@ const LINE_CHANNEL_ACCESS_TOKEN = requireEnv("LINE_CHANNEL_ACCESS_TOKEN");
 const SUPABASE_URL = requireEnv("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
 
+// 食事の写真を読み取るルーティンの起動先。未設定でもタスクの起票は動かす。
+const MEAL_ROUTINE_URL = Deno.env.get("MEAL_ROUTINE_URL") ?? "";
+const MEAL_ROUTINE_TOKEN = Deno.env.get("MEAL_ROUTINE_TOKEN") ?? "";
+const MEAL_TOKEN_TTL_MS = 2 * 3600_000;
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
@@ -52,9 +59,10 @@ interface LineWebhookRequestBody {
 interface LineEvent {
   type: string;
   webhookEventId?: string;
+  timestamp?: number;
   replyToken?: string;
   source?: { type?: string; userId?: string };
-  message?: { type: string; text?: string };
+  message?: { type: string; id?: string; text?: string };
 }
 
 // ---- 署名検証 ----
@@ -129,20 +137,84 @@ async function replyText(replyToken: string, text: string): Promise<void> {
   }
 }
 
+// ---- 食事の写真 ----
+
+async function handleMealPhoto(
+  ownerId: string,
+  messageId: string,
+  replyToken: string,
+  sentAt: number,
+): Promise<void> {
+  if (!MEAL_ROUTINE_URL || !MEAL_ROUTINE_TOKEN) {
+    await replyText(replyToken, "食事の記録はまだ設定が済んでいません");
+    return;
+  }
+
+  const token = randomToken();
+  const slot = mealSlot(sentAt);
+  const { data: meal, error } = await supabase
+    .from("meals")
+    .insert({
+      owner_id: ownerId,
+      line_message_id: messageId,
+      eaten_at: new Date(sentAt).toISOString(),
+      eaten_on: eatenOn(sentAt),
+      slot,
+      token_hash: await sha256Hex(token),
+      token_expires_at: new Date(Date.now() + MEAL_TOKEN_TTL_MS).toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error || !meal) {
+    console.error("[line-webhook] mealsへのINSERTに失敗", error);
+    await replyText(replyToken, "食事を記録できませんでした。もう一度送ってください");
+    return;
+  }
+
+  let failure = "";
+  try {
+    const res = await fetch(MEAL_ROUTINE_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${MEAL_ROUTINE_TOKEN}`,
+        "anthropic-version": "2026-10-21",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text: `meal_id=${meal.id}\nmeal_token=${token}` }),
+    });
+    if (!res.ok) failure = `${res.status} ${await res.text()}`;
+  } catch (err) {
+    failure = String(err);
+  }
+
+  if (failure) {
+    console.error(`[line-webhook] 食事のルーティンを起動できない: ${failure}`);
+    await supabase.from("meals").update({ status: "failed" }).eq("id", meal.id);
+    await replyText(replyToken, "写真の読み取りを始められませんでした。少し待ってもう一度送ってください");
+    return;
+  }
+  await replyText(replyToken, `${SLOT_LABEL[slot]}として受け取りました。数分で結果を送ります`);
+}
+
 // ---- 1イベントの処理 ----
 
 async function handleEvent(event: LineEvent): Promise<void> {
-  // テキストメッセージ以外（スタンプ・画像・フォロー等）は無視する。
-  if (event.type !== "message" || event.message?.type !== "text") {
+  // テキストと写真以外（スタンプ・フォロー等）は無視する。
+  const kind = event.message?.type;
+  if (event.type !== "message" || (kind !== "text" && kind !== "image")) {
     return;
   }
 
   const eventId = event.webhookEventId;
   const replyToken = event.replyToken;
   const userId = event.source?.userId;
-  const text = event.message?.text;
+  const text = event.message?.text ?? "";
+  const messageId = event.message?.id;
 
-  if (!eventId || !replyToken || !userId || text === undefined) {
+  if (
+    !eventId || !replyToken || !userId ||
+    (kind === "text" ? event.message?.text === undefined : !messageId)
+  ) {
     console.error("[line-webhook] イベントに必須フィールドが無い", event);
     return;
   }
@@ -168,7 +240,7 @@ async function handleEvent(event: LineEvent): Promise<void> {
 
   // サロゲートペア（絵文字等）を分断しないようArray.fromでコードポイント単位に扱う。
   const chars = Array.from(text.trim());
-  if (chars.length === 0) {
+  if (kind === "text" && chars.length === 0) {
     await replyText(replyToken, "何も書かれていません");
     return;
   }
@@ -189,6 +261,11 @@ async function handleEvent(event: LineEvent): Promise<void> {
       replyToken,
       `連携がまだです。アプリの設定画面でこのコードを登録してください: ${userId}`,
     );
+    return;
+  }
+
+  if (kind === "image") {
+    await handleMealPhoto(profile.id, messageId!, replyToken, event.timestamp ?? Date.now());
     return;
   }
 

@@ -2,7 +2,8 @@
 
 LINEに一言送るとTempusにタスクが起票されるEdge Function。
 
-- テキストメッセージだけを扱う。本文をtitleにして`tasks`にINSERTする（`project_id=NULL`＝受信箱、`source='line'`）
+- 食事の写真を送ると記録して読み取りを始める（`../meal-ingest/README.md`）
+- テキストメッセージは、本文をtitleにして`tasks`にINSERTする（`project_id=NULL`＝受信箱、`source='line'`）
 - `profiles.line_user_id`で送信者のLINEユーザーIDとTempusユーザーを突合する。未連携なら起票せず、連携用のLINEユーザーIDを案内する
 - 返信は必ず **reply API**（`/v2/bot/message/reply`）。push APIは使わない（push APIは月200通の無料枠を消費するが、replyはカウント対象外なので無料で無制限に使える）
 - `X-Line-Signature`をチャネルシークレットで検証し、失敗したリクエストは401で拒否する
@@ -58,7 +59,7 @@ supabase secrets set LINE_CHANNEL_ACCESS_TOKEN=xxxxx
 supabase db push
 
 # デプロイ
-supabase functions deploy line-webhook
+supabase functions deploy line-webhook --no-verify-jwt
 ```
 
 デプロイ後、LINE Developersの「検証」ボタンで200が返ることを確認し、実際にBotへ一言送ってタスクが起票されるか確認する。
@@ -71,8 +72,9 @@ supabase functions deploy line-webhook
 | `LINE_CHANNEL_ACCESS_TOKEN` | reply API呼び出し | LINE Developers > Messaging API設定（長期トークン発行） |
 | `SUPABASE_URL` | Supabaseクライアント接続先 | 通常はSupabaseが自動注入 |
 | `SUPABASE_SERVICE_ROLE_KEY` | RLSをバイパスしてtasks/profilesを操作 | 通常はSupabaseが自動注入（Project Settings > API Keys） |
+| `MEAL_ROUTINE_URL` / `MEAL_ROUTINE_TOKEN` | 食事の写真を読み取るルーティンの起動（任意） | `../meal-ingest/README.md` |
 
-4つのうちどれか1つでも未設定だとEdge Functionは起動時に例外を投げて即失敗する（ログにどの変数が足りないか出る）。
+上の4つのうちどれか1つでも未設定だとEdge Functionは起動時に例外を投げて即失敗する（ログにどの変数が足りないか出る）。
 
 ## 動作の細部
 
