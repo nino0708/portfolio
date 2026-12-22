@@ -5,9 +5,8 @@
 ## どこに何があるか（詳細は必要なときだけ `docs/PROJECT_MAP.md`）
 
 - `apps/tempus/` — タスク管理 PWA（本番稼働中）。触る前に `apps/tempus/AGENTS.md`
-- `apps/accounting-app/` — 団体会計アプリ（Flask）。触る前に `apps/accounting-app/AGENTS.md`
-- `apps/` のその他・`tools/`・`content/` — 小物アプリとスクリプト
-- `infra/contact-form/` — AWS 問い合わせフォームの Terraform（リソースは削除済み）。`HTMLfiles/` は GitHub Pages 公開用なので動かさない
+- `apps/kaikei-app/` — 団体会計アプリ（Flask）。触る前に `apps/kaikei-app/AGENTS.md`
+- `apps/` のその他（`brand`・`drink-calc`）・`tools/`（`dividend-portfolio`・`friday-assistant`・`youtube`）— 小物アプリとスクリプト
 - `docs/` — `routines.md`（Friday商事・Built Japan のルーティン一覧）・`friday-persona.md`・`archive/`
 - ブログ（Built Japan）は別リポジトリ `nino0708/blog`
 - `ai_moviemake/` — 動画編集の道具（whisper.cpp 文字起こし→テロップ焼き付け・Remotion・HyperFrames）。触る前に `ai_moviemake/AGENTS.md`。モデルとフォントは git 外で、`setup.sh` で取り直す
@@ -40,3 +39,4 @@
 - 2026-12-06: `ai_moviemake/` に動画編集環境を構築。Remotion は個人利用（無料枠）の前提で導入。HyperFrames の利用状況の送信は本人の指示で停止済み（`telemetry disable`）
 - 2026-12-07: ちぴチャンネル（YouTube）のお試し雑学動画を Remotion で作成（`ai_moviemake/remotion/src/chipi/`）。キャラ名は ちぴ / chipi、絵は本人の表情シート。個人情報はピー・モザイクで隠す方針
 - 2026-12-22: Claude Code と Codex の共用に対応（説明書の本体を `AGENTS.md`、スキルの本体を `.agents/skills/` に変更）
+- 2026-12-22: 使っていないもの（valetudo・auto-blog・record-blog・content・reports・research_notes・問い合わせフォーム（infra・HTMLfiles）・cloudformation）を本人の判断で削除。必要なら git の履歴（`8d18b77` 以前）から戻せる。`accounting-app` は `kaikei-app` に改名

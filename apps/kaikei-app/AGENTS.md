@@ -1,4 +1,4 @@
-# accounting-app（Kaikei 会計管理）
+# kaikei-app（Kaikei 会計管理）
 
 団体会計の汎用 Web 会計（Flask + SQLite）。NPO法人会計基準（活動計算書）対応。起動: `python app.py` → http://localhost:5050
 

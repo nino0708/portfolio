@@ -1,11 +1,11 @@
-# accounting-app
+# kaikei-app
 
 団体会計向けの汎用Web会計アプリ（Python/Flask + SQLite）。NPO法人会計基準（活動計算書）に対応し、複合仕訳・整合性チェック・かんたん入力アシスタントを備える。科目は決め打ちせず動的生成。
 
 ## 起動
 
 ```bash
-cd accounting-app
+cd kaikei-app
 pip install -r requirements.txt
 python app.py        # → http://localhost:5050
 ```
@@ -35,7 +35,7 @@ python -m PyInstaller --noconfirm --clean kaikei.spec     # → dist\Kaikei.exe
 ## ディレクトリ構成
 
 ```
-accounting-app/
+kaikei-app/
 ├── app.py              # 起動口（Blueprint登録・画面 / と /manual・main）
 ├── common.py           # DB接続・スキーマ初期化(init_db)・会計区分の定数・計算ヘルパー
 ├── routes/             # API（periods / accounts / entries / reports / data）

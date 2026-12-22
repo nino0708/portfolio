@@ -34,7 +34,7 @@ cron.log
 tools/youtube/.cache/
 
 # データベース（本番データ保護）
-# accounting-app/data/accounting.db  ← コメントアウト: バージョン管理する場合は外す
+# apps/kaikei-app/data/accounting.db  ← コメントアウト: バージョン管理する場合は外す
 
 # IDE
 .idea/

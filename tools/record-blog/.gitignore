@@ -1,5 +1,0 @@
-.env
-recordings/
-__pycache__/
-*.pyc
-.DS_Store

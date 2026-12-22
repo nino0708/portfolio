@@ -1,7 +1,0 @@
-.env
-APIキーなど
-__pycache__/
-*.pyc
-.DS_Store
-cron.log
-topics_state.json
