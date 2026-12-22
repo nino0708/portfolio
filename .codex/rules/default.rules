@@ -1,0 +1,8 @@
+# .claude/settings.json の deny と揃える
+prefix_rule(pattern=["rm", ["-rf", "-fr"]], decision="forbidden", justification="rm -rf は禁止。対象を確認してユーザーに聞く")
+prefix_rule(pattern=["git", "reset", "--hard"], decision="forbidden", justification="未コミットの変更が消える")
+prefix_rule(pattern=["git", "push", ["--force", "-f", "--force-with-lease"]], decision="forbidden", justification="取り消しは git revert で行う")
+prefix_rule(pattern=["git", "clean", ["-f", "-fd", "-fdx", "-fx"]], decision="forbidden", justification="未追跡のファイルが消える")
+prefix_rule(pattern=["git", "checkout", "--"], decision="forbidden", justification="未コミットの変更が消える")
+prefix_rule(pattern=["git", "restore", "."], decision="forbidden", justification="未コミットの変更が消える")
+prefix_rule(pattern=["git", "branch", "-D"], decision="forbidden", justification="未マージのブランチが消える")

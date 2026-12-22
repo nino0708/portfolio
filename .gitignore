@@ -61,4 +61,4 @@ dist-sql/
 .mcp.json
 
 # Supabase CLI の一時ファイル
-supabase/.temp/
+**/supabase/.temp/

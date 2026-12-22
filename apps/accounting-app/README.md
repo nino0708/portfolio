@@ -75,4 +75,4 @@ grep -rnE "^@bp\.route" routes/        # APIエンドポイント一覧
 
 - DB本体・バックアップは `.gitignore` 済み（ローカル運用データのためコミットしない）。
 - フロント改修時はJSが参照するクラス名・DOM構造・data属性を壊さないこと（描画ロジックの契約）。
-- ファイルの分担は `CLAUDE.md`、リポジトリ全体は直下の `CLAUDE.md` と `docs/PROJECT_MAP.md` を参照。
+- ファイルの分担は `AGENTS.md`、リポジトリ全体は直下の `AGENTS.md` と `docs/PROJECT_MAP.md` を参照。
